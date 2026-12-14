@@ -100,11 +100,17 @@ make check   # lint + 型チェック + テスト (PR 前に実行)
 
 ## AWS へのデプロイ (Step 2 以降)
 
+AWS アカウント固有の情報 (アカウント ID、プロファイル名など) はリポジトリに書かず、環境変数で渡します。
+
 ```bash
+export AWS_PROFILE=<デプロイ用プロファイル>
+export AWS_REGION=ap-northeast-1
 cd infra
 sam build
 sam deploy --guided
 ```
+
+デプロイは人が行います (エージェントには `sam deploy` を禁止しています)。
 
 ## AI 駆動開発
 
@@ -112,13 +118,14 @@ sam deploy --guided
 
 - エージェントへの指示・規約は [CLAUDE.md](CLAUDE.md) にまとめています。
 - **設計書 (`docs/`) → 実装** の順で進めます。仕様を変えるときは、まず設計書を更新します。
-- `.claude/settings.json` で、よく使うコマンド (テスト・Lint 等) をエージェントが確認なしで実行できるようにしています。
+- `.claude/settings.json` で、テスト・Lint 等は確認なしで実行でき、`aws` コマンドと `git push` は毎回確認、デプロイ・強制 push・`.env` の読み取りは禁止にしています。
+- エージェントに AWS を触らせる場合は、Read-only の IAM 権限だけを持つプロファイルを `AWS_PROFILE` で指定してください。
 - PR は [テンプレート](.github/pull_request_template.md) に沿って、対応する設計書のセクションを書いてください。
 
 依頼の例:
 
 ```
-docs/07-step1-plan.md に沿って Step 1 の backend を実装して。完了したら make check を通して PR を作って。
+docs/03-data-model.md と docs/04-api.md に沿って Step 1 の backend を実装して。完了したら make check を通して PR を作って。
 ```
 
 ## 安全性の方針

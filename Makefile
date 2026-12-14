@@ -25,6 +25,7 @@ format:
 	cd frontend && npm run format
 
 typecheck:
+	cd backend && uv run mypy app
 	cd frontend && npm run typecheck
 
 test:

@@ -11,6 +11,7 @@
       "Bash(uv sync:*)",
       "Bash(uv run pytest:*)",
       "Bash(uv run ruff:*)",
+      "Bash(uv run mypy:*)",
       "Bash(npm install)",
       "Bash(npm run lint:*)",
       "Bash(npm run typecheck:*)",
@@ -22,13 +23,30 @@
       "Bash(git diff:*)",
       "Bash(git log:*)"
     ],
+    "ask": [
+      "Bash(aws:*)",
+      "Bash(git push:*)",
+      "mcp__awslabs_aws-api-mcp-server__call_aws"
+    ],
     "deny": [
       "Bash(sam deploy:*)",
-      "Bash(aws * delete*)",
-      "Bash(aws * put*)",
-      "Bash(aws * update*)",
+      "Bash(sam sync:*)",
+      "Bash(sam delete:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force-with-lease:*)",
+      "Bash(git reset --hard:*)",
       "Read(./**/.env)",
-      "Read(./**/.env.local)"
+      "Read(./**/.env.local)",
+      "Read(./**/.env.*.local)",
+      "Read(./**/.env.development)",
+      "Read(./**/.env.production)",
+      "Read(./**/.env.test)",
+      "Bash(cat *.env*)",
+      "Bash(less *.env*)",
+      "Bash(more *.env*)",
+      "Bash(head *.env*)",
+      "Bash(tail *.env*)"
     ]
   }
 }
