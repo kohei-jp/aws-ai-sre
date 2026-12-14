@@ -18,7 +18,8 @@ flowchart LR
     APIGW[API Gateway HTTP API] --> API[Lambda: api FastAPI + Mangum]
     API --> DDB
   end
-  UI[Web UI Next.js] --> APIGW
+  CF[CloudFront + S3: Next.js 静的ファイル] -.配信.-> UI[ブラウザ]
+  UI --> APIGW
 ```
 
 | 領域 | 担当 |
@@ -78,13 +79,15 @@ frontend/src/
   app/
     page.tsx                    # / → /incidents へリダイレクト
     incidents/page.tsx          # Incident 一覧
-    incidents/[id]/page.tsx     # Incident 詳細
+    incidents/detail/page.tsx   # Incident 詳細 (?id=... で指定)
   components/                   # 表示部品 (ステータスバッジ、証拠カード、メトリクスグラフ等)
   lib/api.ts                    # API クライアント (API_BASE_URL)
   lib/api-types.gen.ts          # OpenAPI から自動生成 (手で編集しない)
   lib/types.ts                  # 生成型に画面で使う名前を付けて再エクスポート
 ```
 
+- **静的エクスポート (`output: "export"`) で S3 + CloudFront から配信する** ([decisions.md](decisions.md) D-13)。そのためデータはブラウザ側 (Client Component) で `src/lib/api.ts` 経由で取得し、Server Components でのデータ取得や API Routes は使わない。
+- 静的エクスポートでは事前に ID が分からない動的ルート (`[id]`) を使えないため、詳細画面はクエリパラメータ (`/incidents/detail?id=...`) で指定する。
 - 型は backend の OpenAPI (`/openapi.json`) から openapi-typescript で生成し、backend とのずれを防ぐ ([decisions.md](decisions.md) D-11)。
 
 ## 設定 (環境変数)
@@ -95,7 +98,7 @@ frontend/src/
 |---|---|---|
 | `AISRE_DATA_SOURCE` | 1 | `mock` / `dynamodb` |
 | `AISRE_CORS_ORIGINS` | 1 | 許可するフロントエンドのオリジン |
-| `API_BASE_URL` (frontend) | 1 | API のベース URL |
+| `NEXT_PUBLIC_API_BASE_URL` (frontend) | 1 | API のベース URL (ビルド時に埋め込まれるため秘密値は入れない) |
 | `AISRE_INCIDENTS_TABLE_NAME` | 2 | DynamoDB テーブル名 |
 | `AISRE_BEDROCK_MODEL_ID` | 3 | Bedrock のモデル ID |
 | `AISRE_BEDROCK_REGION` | 3 | Bedrock のリージョン |
@@ -118,5 +121,6 @@ aws-ai-sre/
 - [ ] `AISRE_DATA_SOURCE` の値だけで、リポジトリの実装が切り替わる
 - [ ] 同じ FastAPI アプリが、ローカル (uvicorn) と Lambda (Mangum の handler) の両方から起動できる
 - [ ] frontend のデータ取得が `src/lib/api.ts` に集約されている
+- [ ] frontend が静的エクスポート (`next build` で `out/` を生成) でビルドできる
 - [ ] ディレクトリ構成が本書と一致している (変える場合は本書を先に更新する)
 - [ ] 環境ごとに変わる値がすべて環境変数から読まれている
