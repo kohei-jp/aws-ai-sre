@@ -1,0 +1,121 @@
+# 02. アーキテクチャ
+
+## 全体構成 (MVP 完成形: Step 3)
+
+AWS リソースの詳細と IAM は Step 2 着手前に `06-infrastructure.md` で定める。
+
+```mermaid
+flowchart LR
+  subgraph AWS["AWS (ap-northeast-1)"]
+    CWA[CloudWatch Alarm] -->|state change| EB[EventBridge]
+    EB --> ING[Lambda: ingest]
+    ING --> DDB[(DynamoDB: incidents)]
+    ING -->|調査依頼| INV[Lambda: investigate]
+    INV -->|Read-only| SRC[CloudWatch Metrics / Logs / CloudTrail / ELBv2・ECS Describe]
+    INV --> BR[Amazon Bedrock]
+    INV --> DDB
+    INV --> S3[(S3: 証拠の生データ)]
+    APIGW[API Gateway HTTP API] --> API[Lambda: api FastAPI + Mangum]
+    API --> DDB
+  end
+  UI[Web UI Next.js] --> APIGW
+```
+
+| 領域 | 担当 |
+|---|---|
+| 監視・イベント | CloudWatch Alarm / EventBridge (AWS 標準機能) |
+| 取込・証拠収集 | Lambda (Python) |
+| 保存 | DynamoDB (Incident 本体)、S3 (大きな証拠の生データ) |
+| 原因分析 | Amazon Bedrock + 調査ロジック (Python) |
+| API | API Gateway HTTP API + Lambda (FastAPI + Mangum) |
+| 画面 | Next.js (TypeScript) |
+
+## Step ごとの構成
+
+### Step 1: ローカル
+
+```mermaid
+flowchart LR
+  UI["Next.js (localhost:3000)"] -->|HTTP JSON| API["FastAPI (localhost:8000)"]
+  API --> REPO[IncidentRepository]
+  REPO --> MOCK[(mock_incidents.json)]
+```
+
+- AWS には一切接続しない。
+- API は Step 2 以降そのまま Lambda で動くよう、FastAPI アプリを Mangum でラップできる形にしておく。
+
+### Step 2: AWS イベント取込
+
+- SAM で API Lambda / ingest Lambda / DynamoDB / EventBridge ルールをデプロイ。
+- `AISRE_DATA_SOURCE=dynamodb` で API のデータソースを切り替える。
+- ingest は Alarm イベントから `status=detected` の Incident を作成するのみ。
+
+### Step 3: 証拠収集 + AI 分析
+
+- investigate Lambda がシナリオ別のコレクタで証拠 (Evidence) を集め、Bedrock に渡して原因候補・対応案を生成する。
+- Bedrock の出力は固定 JSON スキーマで検証してから保存する (詳細は Step 3 着手前に `07-ai-analysis.md` で定める)。
+
+## バックエンドの層構造
+
+```
+backend/app/
+  main.py            # FastAPI ルーティング + Lambda handler (Mangum)
+  config.py          # 環境変数 (AISRE_*) の読み込み
+  models.py          # データモデル (Pydantic) ※唯一の正
+  repositories/      # IncidentRepository (Protocol) と実装 (mock / dynamodb)
+  collectors/        # Step 3: シナリオ別の証拠収集 (CloudWatch, CloudTrail, ELBv2 ...)
+  analysis/          # Step 3: Analyzer (Protocol)、Bedrock 実装、出力スキーマ
+  data/              # モックデータ
+```
+
+- ルート (API) は `IncidentRepository` インターフェースにのみ依存し、実装は `AISRE_DATA_SOURCE` で選ぶ。
+- 証拠収集 (collectors) と AI 分析 (analysis) も同様に Protocol 越しに使い、テストではモックに差し替える。
+
+## フロントエンド構成
+
+```
+frontend/src/
+  app/
+    page.tsx                    # / → /incidents へリダイレクト
+    incidents/page.tsx          # Incident 一覧
+    incidents/[id]/page.tsx     # Incident 詳細
+  components/                   # 表示部品 (ステータスバッジ、証拠カード、メトリクスグラフ等)
+  lib/api.ts                    # API クライアント (API_BASE_URL)
+  lib/types.ts                  # 型定義 (backend/app/models.py と対応)
+```
+
+- 型は Step 1 では手書きで backend と揃える。ずれを防ぐため、将来 OpenAPI (`/openapi.json`) からの自動生成を検討する。
+
+## 設定 (環境変数)
+
+環境ごとに変わる値はすべて環境変数で渡す。プレフィックスは `AISRE_`。AWS の認証情報・アカウントは標準の `AWS_PROFILE` / `AWS_REGION` を使う。
+
+| 変数 | Step | 説明 |
+|---|---|---|
+| `AISRE_DATA_SOURCE` | 1 | `mock` / `dynamodb` |
+| `AISRE_CORS_ORIGINS` | 1 | 許可するフロントエンドのオリジン |
+| `API_BASE_URL` (frontend) | 1 | API のベース URL |
+| `AISRE_INCIDENTS_TABLE_NAME` | 2 | DynamoDB テーブル名 |
+| `AISRE_BEDROCK_MODEL_ID` | 3 | Bedrock のモデル ID |
+| `AISRE_BEDROCK_REGION` | 3 | Bedrock のリージョン |
+
+## リポジトリ構成
+
+```
+aws-ai-sre/
+  CLAUDE.md        # AI エージェント向けの開発ガイド
+  README.md        # セットアップと使い方
+  docs/            # 設計書 (concept/ に構想の原本)
+  frontend/        # Next.js (TypeScript)
+  backend/         # Python (FastAPI / Lambda)
+  infra/           # AWS SAM テンプレート
+```
+
+## 受け入れ条件
+
+- [ ] backend のルート (API) が `IncidentRepository` 以外のデータアクセス手段 (boto3 やファイル読み込み) を直接使っていない
+- [ ] `AISRE_DATA_SOURCE` の値だけで、リポジトリの実装が切り替わる
+- [ ] 同じ FastAPI アプリが、ローカル (uvicorn) と Lambda (Mangum の handler) の両方から起動できる
+- [ ] frontend のデータ取得が `src/lib/api.ts` に集約されている
+- [ ] ディレクトリ構成が本書と一致している (変える場合は本書を先に更新する)
+- [ ] 環境ごとに変わる値がすべて環境変数から読まれている
