@@ -81,10 +81,11 @@ frontend/src/
     incidents/[id]/page.tsx     # Incident 詳細
   components/                   # 表示部品 (ステータスバッジ、証拠カード、メトリクスグラフ等)
   lib/api.ts                    # API クライアント (API_BASE_URL)
-  lib/types.ts                  # 型定義 (backend/app/models.py と対応)
+  lib/api-types.gen.ts          # OpenAPI から自動生成 (手で編集しない)
+  lib/types.ts                  # 生成型に画面で使う名前を付けて再エクスポート
 ```
 
-- 型は Step 1 では手書きで backend と揃える。ずれを防ぐため、将来 OpenAPI (`/openapi.json`) からの自動生成を検討する。
+- 型は backend の OpenAPI (`/openapi.json`) から openapi-typescript で生成し、backend とのずれを防ぐ ([decisions.md](decisions.md) D-11)。
 
 ## 設定 (環境変数)
 
