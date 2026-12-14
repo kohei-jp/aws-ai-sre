@@ -117,10 +117,12 @@ aws-ai-sre/
 
 ## 受け入れ条件
 
-- [ ] backend のルート (API) が `IncidentRepository` 以外のデータアクセス手段 (boto3 やファイル読み込み) を直接使っていない
-- [ ] `AISRE_DATA_SOURCE` の値だけで、リポジトリの実装が切り替わる
-- [ ] 同じ FastAPI アプリが、ローカル (uvicorn) と Lambda (Mangum の handler) の両方から起動できる
-- [ ] frontend のデータ取得が `src/lib/api.ts` に集約されている
-- [ ] frontend が静的エクスポート (`next build` で `out/` を生成) でビルドできる
-- [ ] ディレクトリ構成が本書と一致している (変える場合は本書を先に更新する)
-- [ ] 環境ごとに変わる値がすべて環境変数から読まれている
+各条件の先頭に確認方法を示す。
+
+- [ ] [静的チェック] backend のルート (API) が `IncidentRepository` 以外のデータアクセス手段 (boto3 やファイル読み込み) を直接使っていない
+- [ ] [テスト] `AISRE_DATA_SOURCE` の値だけで、リポジトリの実装が切り替わる
+- [ ] [テスト] 同じ FastAPI アプリが、ローカル (uvicorn) と Lambda (Mangum の handler) の両方から起動できる
+- [ ] [静的チェック] frontend のデータ取得が `src/lib/api.ts` に集約されている
+- [ ] [ビルド] frontend が静的エクスポート (`next build` で `out/` を生成) でビルドできる
+- [ ] [目視] ディレクトリ構成が本書と一致している (変える場合は本書を先に更新する)
+- [ ] [静的チェック] 環境ごとに変わる値がすべて環境変数から読まれている
