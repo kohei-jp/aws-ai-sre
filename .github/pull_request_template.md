@@ -4,11 +4,15 @@
 
 ## 対応する設計書
 
-<!-- 例: docs/07-step1-plan.md「Incident 詳細」 -->
+<!-- 例: docs/05-ui.md「Incident 詳細」 -->
 
 ## 変更内容
 
 -
+
+## 受け入れ条件とテストの対応
+
+<!-- 実装 PR のみ。例: 「一覧が新しい順に並ぶ」→ test_list_incidents_sorted_by_detected_at -->
 
 ## 未決事項
 
