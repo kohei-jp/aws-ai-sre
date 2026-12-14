@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AWS特化型 AI SRE | プロダクト構想</title>
+<style>
+:root{--ink:#172033;--muted:#64748b;--line:#dbe3ee;--bg:#f3f6fa;--card:#fff;--blue:#2457c5;--bluebg:#edf3ff;--teal:#087f78;--tealbg:#e8f7f4;--amber:#9a5a00;--amberbg:#fff5e4;--navy:#101b2e}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif}
+header{background:linear-gradient(120deg,#101b2e,#244a7d);color:#fff;padding:56px max(22px,calc((100% - 1080px)/2)) 48px}
+.eyebrow{font-size:12px;letter-spacing:.12em;color:#b9cdf7;font-weight:700}h1{font-size:clamp(30px,5vw,46px);line-height:1.2;margin:14px 0}header p{font-size:17px;color:#dce6f8;max-width:760px;margin:0}.meta{display:flex;gap:9px;flex-wrap:wrap;margin-top:24px}.pill{border:1px solid #6e85aa;border-radius:30px;padding:4px 11px;font-size:12px;color:#e5edff}
+.layout{max-width:1080px;margin:auto;padding:28px 20px 70px;display:grid;grid-template-columns:205px minmax(0,1fr);gap:24px}nav{position:sticky;top:18px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:13px;padding:15px;max-height:calc(100vh - 36px);overflow:auto}nav b{display:block;margin:0 8px 8px;font-size:13px}nav a{display:block;padding:6px 8px;border-radius:7px;color:#475569;font-size:13px;text-decoration:none}nav a:hover{background:var(--bluebg);color:var(--blue)}main{min-width:0}.section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px;margin-bottom:18px;box-shadow:0 3px 14px #1b2b4608}h2{font-size:23px;margin:0 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line)}h3{font-size:16px;margin:22px 0 8px}p{margin:7px 0 12px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+.callout{background:var(--bluebg);border-left:4px solid var(--blue);border-radius:10px;padding:14px 16px;margin:14px 0}.callout.green{background:var(--tealbg);border-color:var(--teal)}.callout.amber{background:var(--amberbg);border-color:#d28a1d}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{border:1px solid var(--line);border-radius:12px;padding:15px;background:#fff}.card b{display:block;margin-bottom:5px}.num{font-size:26px;font-weight:800;color:var(--blue);line-height:1.2}.tag{display:inline-block;background:#eef2f8;color:#42516a;padding:2px 7px;border-radius:5px;font-size:11px;margin:2px}.tag.blue{background:var(--bluebg);color:var(--blue)}.tag.green{background:var(--tealbg);color:var(--teal)}
+.diagram{background:var(--navy);color:#e8eefb;border-radius:13px;padding:18px;overflow:auto}.drow{display:flex;align-items:stretch;justify-content:center;gap:9px;flex-wrap:wrap}.node{min-width:130px;flex:1;border:1px solid #58729b;background:#1b2c49;border-radius:9px;padding:12px;text-align:center;font-size:13px}.node b{display:block;color:#fff}.node.ai{background:#263e6c;border-color:#7799e3}.node.safe{background:#17443f;border-color:#4da99b}.node small{display:block;color:#b7c7e1;margin-top:3px}.down{text-align:center;color:#9bb2d9;font-size:20px;line-height:1.45}.note{font-size:12px;color:#b7c7e1;text-align:center;margin-top:10px}
+.flow{display:flex;align-items:stretch;gap:7px;flex-wrap:wrap}.step{flex:1;min-width:105px;background:#f3f6fb;border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center;font-size:13px}.step b{display:block}.arrow{align-self:center;color:#8392a9;font-size:20px}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}th,td{border:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}th{background:#f1f4f9}details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0}summary{cursor:pointer;font-weight:700}a{color:var(--blue)}footer{max-width:1080px;margin:auto;padding:0 20px 35px;color:var(--muted);font-size:12px}
+@media(max-width:800px){.layout{display:block;padding:16px 12px 45px}nav{position:relative;top:auto;max-height:none;margin-bottom:16px}.grid,.grid2{grid-template-columns:1fr}.section{padding:19px}header{padding:38px 20px}}
+@media print{body{background:#fff}.layout{display:block;padding:0}nav{display:none}.section{box-shadow:none;break-inside:avoid}header{background:#fff;color:#111;padding:20px 0}header p,.eyebrow,.pill{color:#333}.diagram{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+ <div class="eyebrow">PRODUCT CONCEPT / DRAFT 1.2</div>
+ <h1>AWS特化型 AI SRE</h1>
+ <p>障害が起きたとき、AWS上の情報を横断して原因を調べ、根拠と対応案をエンジニアに提示する。<br>その調査プロセスを標準化するためのAI運用支援プラットフォーム。</p>
+ <div class="meta"><span class="pill">個人開発・学習用 MVP</span><span class="pill">AWS 1アカウント / 東京リージョン</span><span class="pill">Read-onlyから開始</span></div>
+</header>
+<div class="layout">
+<nav><b>この資料の構成</b>
+<a href="#vision">01. 何を作るか</a><a href="#experience">02. どう動くか</a><a href="#architecture">03. どう実現するか</a><a href="#mvp">04. 最初に作る範囲</a><a href="#safety">05. 安全性の考え方</a><a href="#plan">06. 開発ステップ・費用</a>
+</nav>
+<main>
+<section class="section" id="vision">
+<h2>01. 何を作るか</h2>
+<div class="callout green"><b>一言でいうと</b><br>CloudWatchなどのAWS運用データをAIが横断的に調査し、障害原因と対応案を根拠付きで提示するシステム。</div>
+<div class="grid">
+ <div class="card"><div class="num">01</div><b>障害を受け取る</b><span class="muted">CloudWatch Alarmを起点に調査を開始</span></div>
+ <div class="card"><div class="num">02</div><b>原因を調べる</b><span class="muted">ログ・メトリクス・変更履歴を照合</span></div>
+ <div class="card"><div class="num">03</div><b>対応を提案する</b><span class="muted">原因の根拠と推奨手順を画面に表示</span></div>
+</div>
+<h3>目指す体験</h3>
+<p>「何が起きた？」「なぜ起きた？」「何を確認・対応すべき？」を、複数のAWS画面を行き来せずに把握できる。</p>
+<div class="grid2">
+ <div class="card"><b>入力：AWSの運用情報</b><span class="tag">CloudWatch Logs</span><span class="tag">Metrics</span><span class="tag">CloudTrail</span><span class="tag">AWS構成情報</span></div>
+ <div class="card"><b>出力：調査レポート</b><span class="tag blue">原因候補</span><span class="tag blue">根拠データ</span><span class="tag blue">影響範囲</span><span class="tag blue">対応案</span></div>
+</div>
+</section>
+
+<section class="section" id="experience">
+<h2>02. どう動くか</h2>
+<p class="muted">利用者から見た、障害発生から調査結果の確認まで。</p>
+<div class="flow">
+ <div class="step"><b>① 障害検知</b>CloudWatch Alarm</div><div class="arrow">→</div>
+ <div class="step"><b>② 情報収集</b>ログ・メトリクス<br>変更履歴</div><div class="arrow">→</div>
+ <div class="step"><b>③ AI分析</b>原因仮説と<br>証拠を照合</div><div class="arrow">→</div>
+ <div class="step"><b>④ 結果表示</b>原因・影響・<br>対応案</div>
+</div>
+<h3>画面に表示するイメージ</h3>
+<div class="card">
+ <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>Incident #INC-001｜ALB 5xx増加</b><span class="tag blue">調査完了</span></div>
+ <p><b>原因候補：</b>直近のアプリケーションデプロイによるエラー増加</p>
+ <p><b>根拠：</b>デプロイ直後に5xxが増加／対象タスクのエラーログを検出</p>
+ <p><b>推奨対応：</b>直近デプロイの差分確認。必要に応じてロールバックを検討</p>
+ <p class="small">※ 表示例。実際の原因を断定するものではありません。</p>
+</div>
+<div class="callout"><b>重要：</b>AIの回答だけを表示するのではなく、結論の根拠となったログ・メトリクス・イベントを必ず辿れるようにする。</div>
+</section>
+
+<section class="section" id="architecture">
+<h2>03. どう実現するか</h2>
+<div class="diagram">
+ <div class="drow"><div class="node"><b>AWS環境</b><small>CloudWatch / CloudTrail<br>リソース情報</small></div></div>
+ <div class="down">↓ 障害イベント・調査データ</div>
+ <div class="drow"><div class="node"><b>EventBridge</b><small>Alarmイベント受信</small></div><div class="node"><b>Lambda</b><small>収集・整形・連携</small></div><div class="node"><b>DynamoDB / S3</b><small>Incident・証拠保存</small></div></div>
+ <div class="down">↓ 調査依頼</div>
+ <div class="drow"><div class="node ai"><b>AI分析</b><small>Amazon Bedrock<br>仮説・証拠・対応案</small></div></div>
+ <div class="down">↓ 分析結果</div>
+ <div class="drow"><div class="node"><b>API</b><small>API Gateway / Lambda</small></div><div class="node"><b>Web UI</b><small>Next.js</small></div></div>
+ <div class="down">将来拡張：承認ワークフロー</div>
+ <div class="drow"><div class="node safe"><b>人の承認</b><small>Policy / Approval</small></div><div class="node safe"><b>Runbook実行</b><small>限定された復旧操作</small></div></div>
+ <div class="note">初期は上段の調査・分析・表示まで。復旧操作は後続フェーズ。</div>
+</div>
+<h3>役割分担</h3>
+<table><tr><th>領域</th><th>担当</th></tr>
+<tr><td>監視・イベント</td><td>AWS標準機能（CloudWatch / EventBridge）</td></tr>
+<tr><td>情報収集・保存</td><td>Lambda / DynamoDB / S3</td></tr>
+<tr><td>原因分析</td><td>Amazon Bedrock ＋ 調査ロジック</td></tr>
+<tr><td>利用者向け画面</td><td>Next.js</td></tr></table>
+<div class="callout amber"><b>開発方針：</b>監視基盤を自作するのではなく、AWS標準機能を活用し「AWS情報を関連付けて調査する部分」に開発を集中する。</div>
+</section>
+
+<section class="section" id="mvp">
+<h2>04. 最初に作る範囲（MVP）</h2>
+<div class="grid2">
+ <div class="card"><b><span class="tag green">作る</span> MVPに含める</b>
+ <ul><li>CloudWatch Alarmの受信</li><li>関連メトリクス・ログ・CloudTrailの取得</li><li>AIによる原因候補と根拠の提示</li><li>Incident一覧・詳細画面</li><li>調査結果の保存</li></ul></div>
+ <div class="card"><b><span class="tag">後で作る</span> 初期対象外</b>
+ <ul><li>複数AWSアカウント対応</li><li>自動復旧・AWSリソース変更</li><li>Slack / PagerDuty等との連携</li><li>全AWSサービスへの対応</li><li>高度なナレッジ検索</li></ul></div>
+</div>
+<h3>最初の障害シナリオ</h3>
+<div class="grid2">
+ <div class="card"><b>EC2 CPU高騰</b><span class="muted">CPUメトリクス、関連ログ、直近の変更を照合</span></div>
+ <div class="card"><b>ALB 5xx増加</b><span class="muted">5xx、ターゲット状態、アプリログ、デプロイ履歴を照合</span></div>
+</div>
+<p class="small">最初はどちらか1シナリオに絞り、調査から画面表示までを完成させる。</p>
+</section>
+
+<section class="section" id="safety">
+<h2>05. 安全性の考え方</h2>
+<div class="grid">
+ <div class="card"><b>Read-onlyから開始</b>初期はAWSの参照権限のみ。AIから変更操作はできない。</div>
+ <div class="card"><b>根拠をセットで表示</b>原因候補に参照元データを紐づけ、断定できない場合は不明とする。</div>
+ <div class="card"><b>復旧は人が承認</b>将来の実行機能も、許可済みRunbook＋人の承認を必須にする。</div>
+</div>
+<h3>将来の復旧フロー</h3>
+<div class="flow"><div class="step"><b>AIが提案</b>Runbook候補</div><div class="arrow">→</div><div class="step"><b>ポリシー確認</b>対象・操作を検証</div><div class="arrow">→</div><div class="step"><b>人が承認</b>実行内容を確認</div><div class="arrow">→</div><div class="step"><b>限定実行</b>結果を再確認</div></div>
+</section>
+
+<section class="section" id="plan">
+<h2>06. 開発ステップ・費用</h2>
+<div class="flow">
+ <div class="step"><b>Step 1</b>ローカル画面<br>疑似Incident</div><div class="arrow">→</div>
+ <div class="step"><b>Step 2</b>AWSイベント<br>自動取込</div><div class="arrow">→</div>
+ <div class="step"><b>Step 3</b>証拠収集<br>AI分析</div><div class="arrow">→</div>
+ <div class="step"><b>Step 4</b>承認付き<br>復旧機能</div>
+</div>
+<h3>ランニングコストの目安</h3>
+<div class="grid">
+ <div class="card"><div class="num">約200〜400円</div><b>月額試算</b><span class="small">障害分析30件／月の想定</span></div>
+ <div class="card"><div class="num">1,000円</div><b>推奨予算</b><span class="small">通常の開発・検証用</span></div>
+ <div class="card"><div class="num">2,000円</div><b>月額上限目安</b><span class="small">利用量増加への余裕</span></div>
+</div>
+<p class="small">前提：AWS 1アカウント・東京リージョン、Lambda中心、Bedrockは1分析あたり入力30,000／出力5,000トークンを1回利用。監視対象側の既存CloudWatch Logs料金、NAT Gateway、常時稼働ECS等は含まない。実額はログ量・モデル・無料枠・為替等で変動。</p>
+<details><summary>参考：Datadog Bits AI・AWS標準機能との関係</summary>
+ <p>ベンチマークはDatadog Bits AI。アラート起点の調査、仮説検証、根拠提示、復旧後の検証という考え方を参考にする。</p>
+ <p>AWS CloudWatch investigationsも類似の調査機能を提供するため、単なるログ要約は独自価値にしない。AWS構成・変更履歴・依存関係の相関、組織固有Runbook、調査プロセスの標準化を差別化領域とする。</p>
+</details>
+<details><summary>参考：主なAWSサービス</summary>
+ <p>CloudWatch / CloudTrail / EventBridge / Lambda / Amazon Bedrock / DynamoDB / S3 / API Gateway</p>
+</details>
+<div class="callout green"><b>このプロジェクトで最初に完成させるもの</b><br>「CloudWatch Alarmを受け取り、関連データを集め、AIが根拠付きの原因候補を提示するWebアプリ」。まずはここまでを動く形にする。</div>
+</section>
+</main>
+</div>
+<footer>AI SRE プロダクト構想書｜Draft 1.2｜2026-12-13<br>本資料は企画・構想を共有するための概要版。詳細な要件・API・IAM・データモデルは実装時に別途設計する。</footer>
+</body></html>
