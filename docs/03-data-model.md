@@ -45,7 +45,7 @@ erDiagram
 | フィールド | 型 | 必須 | 説明 |
 |---|---|---|---|
 | `id` | string (ULID) | ○ | 例: `01JF3Q8Z5N6V7W8X9Y0ZABCDEF` |
-| `display_id` | string | ○ | 画面表示用の短い番号。形式は `INC-YYYYMMDD-XXXX` (XXXX は ULID の末尾 4 文字) |
+| `display_id` | string | ○ | 画面表示用の短い番号。形式は `INC-YYYYMMDD-XXXX` (下記) |
 | `schema_version` | integer | ○ | データ形式のバージョン。現在は `1` |
 | `version` | integer | ○ | 更新ごとに 1 増やす。条件付き更新 (楽観ロック) に使う |
 | `title` | string | ○ | 例: `ALB 5xx 増加 (shop-prod-alb)` |
@@ -66,6 +66,11 @@ erDiagram
 | `created_at` | datetime | ○ | レコードの作成時刻 |
 | `updated_at` | datetime | ○ | レコードの更新時刻 |
 | `resolved_at` | datetime \| null | | 解決した時刻 |
+
+`display_id` は次の 2 つから作る。
+
+- `YYYYMMDD`: `detected_at` を JST に変換した日付
+- `XXXX`: `id` (ULID) の末尾 4 文字
 
 ### IncidentStatus
 
@@ -128,7 +133,7 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 | フィールド | 型 | 必須 | 説明 |
 |---|---|---|---|
 | `start` | datetime | ○ | 既定はアラーム発火の 60 分前 |
-| `end` | datetime | ○ | 証拠を収集した時刻 |
+| `end` | datetime \| null | | 証拠の収集を終えた時刻。収集が終わるまでは null |
 
 ## TimelineEvent
 
@@ -214,7 +219,7 @@ Conclusion の値:
 
 | 値 | 意味 |
 |---|---|
-| `identified` | 根拠のある原因候補がある |
+| `identified` | 根拠のある原因候補がある。`ruled_out` 以外の候補が 1 件以上必要 |
 | `inconclusive` | 根拠が足りない。画面では「原因不明」と表示する |
 
 再分析の履歴の持ち方は、Step 3 の `07-ai-analysis.md` で決める。
@@ -291,8 +296,19 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 |---|---|---|---|
 | `pending` | null | 空 | null |
 | `running` | null | 空 | null |
-| `succeeded` | 必須 | 空でもよい | null |
+| `succeeded` | 必須 | `conclusion` による (下記) | null |
 | `failed` | null | 空 | 必須 |
+
+`succeeded` のときの `cause_candidates` は、`conclusion` によって決まる。
+
+- `identified`: `ruled_out` 以外の候補が 1 件以上必要
+- `inconclusive`: 空でもよい
+
+`investigation_window.end` は、`analysis.status` によって次のように決まる。
+
+- `pending`: null
+- `running` / `failed`: 証拠の収集を終えていれば値を持つ。終えていなければ null
+- `succeeded`: 必須
 
 この組み合わせに反するデータは検証エラーにする。
 
@@ -304,7 +320,7 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 |---|---|
 | `id`, `display_id`, `title`, `status`, `severity`, `scenario` | Incident と同じ |
 | `analysis_status` | `analysis.status` |
-| `top_cause` | confidence が最も高い原因候補のタイトル。なければ null |
+| `top_cause` | `ruled_out` 以外で confidence が最も高い原因候補のタイトル。なければ null |
 | `top_cause_confidence` | その confidence。なければ null |
 | `detected_at`, `updated_at` | Incident と同じ |
 
@@ -315,7 +331,7 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 | # | status | analysis.status | 内容 | 確かめたい表示 |
 |---|---|---|---|---|
 | 1 | `open` | `succeeded` (identified) | デプロイ直後の環境変数の設定漏れで、Target 5xx が増加 | 原因の特定、CloudTrail の根拠、承認が必要な対応 |
-| 2 | `open` | `failed` | タスクのメモリ不足でターゲットが unhealthy になり、ELB 502 が増加。分析は失敗 | 分析の失敗表示、証拠だけの表示 |
+| 2 | `mitigated` | `failed` | タスクのメモリ不足でターゲットが unhealthy になり、ELB 502 が増加。分析は失敗 | 影響が収まった状態の表示、分析の失敗表示、証拠だけの表示 |
 | 3 | `resolved` | `succeeded` (inconclusive) | 短時間の 5xx スパイク。外部 API のタイムアウトが見えるが断定できない | 「原因不明」、未確認事項、人の判定 |
 | 4 | `open` | `pending` | アラームを受け取った直後 | 分析待ちの表示 |
 
@@ -327,6 +343,7 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 各条件の先頭に確認方法を示す。
 
 - [ ] [テスト] モックデータ 4 件が、すべてモデルの検証を通る
+- [ ] [テスト] モックデータに `open` / `mitigated` / `resolved` がすべて含まれる
 - [ ] [テスト] 原因候補が存在しない証拠 ID を参照すると、検証エラーになる
 - [ ] [テスト] 推奨対応・タイムライン・判定が存在しない ID を参照すると、検証エラーになる
 - [ ] [テスト] 証拠・原因候補・推奨対応の ID が重複すると、検証エラーになる
@@ -335,6 +352,8 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 - [ ] [テスト] 「状態の組み合わせ」に反するデータは、検証エラーになる
 - [ ] [テスト] 未知のフィールドを含むデータは、検証エラーになる
 - [ ] [テスト] タイムゾーンのない日時は、検証エラーになる
-- [ ] [テスト] `IncidentSummary` の `top_cause` が、confidence が最も高い原因候補になる
-- [ ] [テスト] `display_id` が `INC-YYYYMMDD-XXXX` の形式で、`id` の末尾 4 文字と一致する
+- [ ] [テスト] `identified` なのに `ruled_out` 以外の原因候補がないと、検証エラーになる
+- [ ] [テスト] `IncidentSummary` の `top_cause` が、`ruled_out` 以外で confidence が最も高い原因候補になる
+- [ ] [テスト] `ruled_out` 以外の原因候補がなければ、`top_cause` が null になる
+- [ ] [テスト] `display_id` が `INC-YYYYMMDD-XXXX` の形式で、`detected_at` の JST の日付と `id` の末尾 4 文字に一致する
 - [ ] [静的チェック] モックデータに、ダミー以外の AWS アカウント ID が含まれていない
