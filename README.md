@@ -223,7 +223,10 @@ sam deploy --guided
 
 このリポジトリは Claude Code などの AI エージェントと一緒に開発することを前提にしています。
 
-- エージェントへの指示・規約は [CLAUDE.md](CLAUDE.md) にまとめています。
+- エージェントへの共通の指示は [CLAUDE.md](CLAUDE.md) にまとめています。
+- backend・frontend・設計書に固有のルールは `.claude/rules/` にあります。該当するファイルを扱うときだけ読み込まれます。
+- 実装とレビューの手順は `.claude/skills/` にあります。
+- 個人用の指示は `CLAUDE.local.md` に書きます (Git の管理対象外)。
 - **設計書 (`docs/`) → 実装** の順で進めます。仕様を変えるときは、まず設計書を更新します。
 - `.claude/settings.json` で、テスト・Lint 等は確認なしで実行でき、`aws` コマンドと `git push` は毎回確認、デプロイ・強制 push・`.env` の読み取りは禁止にしています。
 - エージェントに AWS を触らせる場合は、Read-only の IAM 権限だけを持つプロファイルを `AWS_PROFILE` で指定してください。
