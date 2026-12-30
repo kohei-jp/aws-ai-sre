@@ -49,7 +49,7 @@ flowchart LR
 
 - SAM で API Lambda / ingest Lambda / DynamoDB / EventBridge ルールをデプロイ。
 - `AISRE_DATA_SOURCE=dynamodb` で API のデータソースを切り替える。
-- ingest は Alarm イベントから `status=detected` の Incident を作成するのみ。
+- ingest は Alarm イベントから Incident を作成するのみ。初期値は `status=open`、`analysis.status=pending` とする。
 
 ### Step 3: 証拠収集 + AI 分析
 
