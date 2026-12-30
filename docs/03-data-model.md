@@ -320,6 +320,7 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 |---|---|
 | `id`, `display_id`, `title`, `status`, `severity`, `scenario` | Incident と同じ |
 | `analysis_status` | `analysis.status` |
+| `conclusion` | `analysis.conclusion`。分析が成功していなければ null |
 | `top_cause` | `ruled_out` 以外で confidence が最も高い原因候補のタイトル。なければ null |
 | `top_cause_confidence` | その confidence。なければ null |
 | `detected_at`, `updated_at` | Incident と同じ |
@@ -355,5 +356,6 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 - [ ] [テスト] `identified` なのに `ruled_out` 以外の原因候補がないと、検証エラーになる
 - [ ] [テスト] `IncidentSummary` の `top_cause` が、`ruled_out` 以外で confidence が最も高い原因候補になる
 - [ ] [テスト] `ruled_out` 以外の原因候補がなければ、`top_cause` が null になる
+- [ ] [テスト] `IncidentSummary` の `conclusion` が、`analysis.conclusion` と一致する
 - [ ] [テスト] `display_id` が `INC-YYYYMMDD-XXXX` の形式で、`detected_at` の JST の日付と `id` の末尾 4 文字に一致する
 - [ ] [静的チェック] モックデータに、ダミー以外の AWS アカウント ID が含まれていない

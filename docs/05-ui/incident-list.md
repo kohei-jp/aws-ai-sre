@@ -29,15 +29,17 @@ Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 | 原因候補 (AI の推定) | 下の表に従う |
 | 検知 | `detected_at` |
 
-「原因候補」の列は、`analysis_status` によって変わる。
+「原因候補」の列は、`analysis_status` と `conclusion` によって変わる。
 
-| `analysis_status` | `top_cause` | 表示 |
+| `analysis_status` | `conclusion` | 表示 |
 |---|---|---|
 | `pending` | null | 分析待ち |
 | `running` | null | 分析中 |
 | `failed` | null | 分析失敗 |
-| `succeeded` | あり | `top_cause` と `top_cause_confidence` |
-| `succeeded` | null | 原因不明 |
+| `succeeded` | `identified` | `top_cause` と `top_cause_confidence` |
+| `succeeded` | `inconclusive` | 原因不明 |
+
+`inconclusive` のときは、`top_cause` があっても一覧には表示しない。原因が特定できたように見えるためである。候補は詳細画面で確かめる。
 
 幅 375px では、1 行を 1 枚のカードにする。
 
@@ -73,7 +75,8 @@ Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 
 - [ ] [テスト] Incident が、API の返した順に表示される
 - [ ] [テスト] 行のリンク先に `id` が付き、絞り込み中は `status` も付く
-- [ ] [テスト] 「原因候補」の列が、`analysis_status` と `top_cause` の表のとおりに表示される
+- [ ] [テスト] 「原因候補」の列が、`analysis_status` と `conclusion` の表のとおりに表示される
+- [ ] [テスト] `inconclusive` なら、`top_cause` があっても「原因不明」と表示される
 - [ ] [テスト] 状態を選ぶと、URL の `status` が変わり、その状態で取得し直す
 - [ ] [テスト] 絞り込みを変えた直後に、前の一覧が残らない
 - [ ] [テスト] URL の `status` が定義外の値なら、`status` を付けずに取得する
