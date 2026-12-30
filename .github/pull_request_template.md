@@ -4,7 +4,7 @@
 
 ## 対応する設計書
 
-<!-- 例: docs/05-ui.md「Incident 詳細」 -->
+<!-- 例: docs/05-ui/incident-detail.md「2. 原因候補」 -->
 
 ## 変更内容
 
