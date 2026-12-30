@@ -44,7 +44,7 @@ Step 1 で作るもの:
 |---|---|
 | AI 分析の出力の JSON Schema を取得する | Step 3 |
 | 再分析を依頼する | Step 3 |
-| Incident の状態を変更する | 未定 (Q-2 の認証を決めた後) |
+| Incident の状態を変更する | Step 2 (Q-2 の認証を決めた後) |
 | 原因候補の判定 (Feedback) を登録する | 未定 (Q-2 の認証を決めた後) |
 
 予定の API は、作る Step の前に本書へ仕様を追記する。更新の API では、`version` による競合の検出も定める。
@@ -95,7 +95,7 @@ Incident の要約を新しい順に返す。
       "analysis_status": "succeeded",
       "conclusion": "identified",
       "top_cause": "直近のデプロイ (shop-api:42) の環境変数の設定漏れ",
-      "top_cause_confidence": 0.86,
+      "top_cause_likelihood": "likely",
       "detected_at": "2026-12-13T01:08:00Z",
       "updated_at": "2026-12-13T01:11:30Z"
     }

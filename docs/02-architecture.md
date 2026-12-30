@@ -8,6 +8,7 @@ AWS リソースの詳細と IAM は Step 2 着手前に `06-infrastructure.md` 
 flowchart LR
   subgraph AWS["AWS (ap-northeast-1)"]
     CWA[CloudWatch Alarm] -->|state change| EB[EventBridge]
+    CWA -->|アラームアクション| SNS[Amazon SNS]
     EB --> ING[Lambda: ingest]
     ING --> DDB[(DynamoDB: incidents)]
     ING -->|調査依頼| INV[Lambda: investigate]
@@ -18,6 +19,7 @@ flowchart LR
     APIGW[API Gateway HTTP API] --> API[Lambda: api FastAPI + Mangum]
     API --> DDB
   end
+  SNS -->|メール| ONCALL[オンコールエンジニア]
   CF[CloudFront + S3: Next.js 静的ファイル] -.配信.-> UI[ブラウザ]
   UI --> APIGW
 ```
@@ -25,6 +27,7 @@ flowchart LR
 | 領域 | 担当 |
 |---|---|
 | 監視・イベント | CloudWatch Alarm / EventBridge (AWS 標準機能) |
+| 通知 | Amazon SNS のメール通知 (AWS 標準機能) |
 | 取込・証拠収集 | Lambda (Python) |
 | 保存 | DynamoDB (Incident 本体)、S3 (大きな証拠の生データ) |
 | 原因分析 | Amazon Bedrock + 調査ロジック (Python) |
@@ -52,6 +55,14 @@ flowchart LR
 - ingest は Alarm イベントから Incident を作成する。初期値は `status=open`、`analysis.status=pending` とする。
 - 同じアラームの対応中の Incident があれば、新しく作らず `timeline` に追記する ([03. データモデル](03-data-model.md#重複排除))。
 - Step 2 の ingest は、証拠の収集と分析を行わない。
+
+#### メール通知
+
+- CloudWatch Alarm から SNS に直接送り、SNS がメールを届ける。Lambda は経由しない。本システムが止まっても、通知を届けるためである。
+- SNS のトピックは SAM で作る。送信先のメールアドレスは SAM パラメータで渡し、リポジトリに書かない。
+- 監視対象のアラームに SNS を設定する作業は、人が行う。本システムは既存のアラームを変更しない。
+- メールの本文は SNS の標準の形式とする。分析の結果は載せない。
+- 通知するタイミングは、Step 2 の `06-infrastructure.md` で決める。
 
 ### Step 3: 証拠収集 + AI 分析
 

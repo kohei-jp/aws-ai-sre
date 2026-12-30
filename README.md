@@ -86,10 +86,11 @@ API Gateway / Lambda (API) → Web UI (Next.js)
 | MVP に含める | 初期対象外 (後で作る) |
 |---|---|
 | CloudWatch Alarm の受信 | 複数 AWS アカウント対応 |
-| 関連メトリクス・ログ・CloudTrail の取得 | 自動復旧・AWS リソース変更 |
-| AI による原因候補と根拠の提示 | Slack / PagerDuty 等との連携 |
-| Incident 一覧・詳細画面 | 全 AWS サービスへの対応 |
-| 調査結果の保存 | 高度なナレッジ検索 |
+| アラームのメール通知 (Amazon SNS) | 自動復旧・AWS リソース変更 |
+| 関連メトリクス・ログ・CloudTrail の取得 | Slack / PagerDuty 等との連携 |
+| AI による原因候補と根拠の提示 | 全 AWS サービスへの対応 |
+| Incident 一覧・詳細画面 | 高度なナレッジ検索 |
+| 調査結果の保存 | |
 
 ### 最初の障害シナリオ
 
@@ -115,7 +116,7 @@ API Gateway / Lambda (API) → Web UI (Next.js)
 | Step | 内容 | 状態 |
 |---|---|---|
 | 1 | ローカル画面 + 疑似 Incident | 設計レビュー中 |
-| 2 | AWS イベント自動取込 | 未着手 |
+| 2 | AWS イベント自動取込 + メール通知 | 未着手 |
 | 3 | 証拠収集 + AI 分析 | 未着手 |
 | 4 | 承認付き復旧機能 | MVP 対象外 |
 
