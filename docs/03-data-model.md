@@ -213,6 +213,7 @@ TimelineKind の値:
 | `user_identity` | string | 実行者の ARN または名前 |
 | `resources` | string[] | 対象リソースの ARN または名前。空でもよい |
 | `request_parameters` | JSON オブジェクト \| null | CloudTrail の記録のまま持つ。記録になければ null |
+| `resource` | AwsResource | 状態を調べたリソース |
 | `state` | map (string → string) | 値は表示用の文字列にそろえる |
 
 - ログ行とデータポイントは、画面に必要な抜粋だけを持つ。
