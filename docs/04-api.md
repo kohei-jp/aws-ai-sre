@@ -93,6 +93,7 @@ Incident の要約を新しい順に返す。
       "severity": "critical",
       "scenario": "alb_5xx_increase",
       "analysis_status": "succeeded",
+      "conclusion": "identified",
       "top_cause": "直近のデプロイ (shop-api:42) の環境変数の設定漏れ",
       "top_cause_confidence": 0.86,
       "detected_at": "2026-12-13T01:08:00Z",
