@@ -367,3 +367,25 @@ def test_summary_has_no_conclusion_before_success(status: str) -> None:
     summary = summarize(incident_with_analysis(status))
     assert summary.get("analysis_status") == status
     assert summary["conclusion"] is None
+
+
+# ID formats
+
+
+@pytest.mark.parametrize("bad_id", ["EV-0", "EV-", "ev-1", "C-1"])
+def test_evidence_id_in_another_format_is_invalid(bad_id: str) -> None:
+    data = incident_data()
+    data["evidence"][1]["id"] = bad_id
+    assert_invalid(data, "String should match pattern '^EV-")
+
+
+def test_cause_id_in_another_format_is_invalid() -> None:
+    data = incident_data()
+    data["analysis"]["cause_candidates"][1]["id"] = "cause-2"
+    assert_invalid(data, "String should match pattern '^C-")
+
+
+def test_action_id_in_another_format_is_invalid() -> None:
+    data = incident_data()
+    data["analysis"]["recommended_actions"][0]["id"] = "action-1"
+    assert_invalid(data, "String should match pattern '^A-")
