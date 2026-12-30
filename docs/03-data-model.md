@@ -89,6 +89,7 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 
 - 同じ `dedup_key` で `status` が `open` の Incident があれば、新しい Incident は作らない。
 - 代わりに、既存の Incident の `timeline` に出来事を追記する。
+- 復旧した後の再発を新しい Incident にする条件は、Step 2 の `06-infrastructure.md` で決める。
 - 取込の実装は Step 2 で行う。Step 1 ではフィールドだけを持つ。
 
 ## AlarmTrigger
@@ -97,13 +98,28 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 |---|---|---|---|
 | `alarm_name` | string | ○ | |
 | `alarm_arn` | string | ○ | |
-| `namespace` | string | ○ | 例: `AWS/ApplicationELB` |
-| `metric_name` | string | ○ | 例: `HTTPCode_Target_5XX_Count` |
-| `threshold` | number | ○ | |
-| `comparison` | string | ○ | 例: `GreaterThanThreshold` |
+| `alarm_type` | AlarmType | ○ | アラームの種類 (下記) |
+| `namespace` | string \| null | | 例: `AWS/ApplicationELB` |
+| `metric_name` | string \| null | | 例: `HTTPCode_Target_5XX_Count` |
+| `expression` | string \| null | | 計算式、または複合アラームの条件式 |
+| `threshold` | number \| null | | しきい値 |
+| `comparison` | string \| null | | 例: `GreaterThanThreshold` |
 | `state_changed_at` | datetime | ○ | ALARM になった時刻 |
 | `reason` | string | ○ | アラームの状態変化の理由 (stateReason) |
 | `recovered_at` | datetime \| null | | OK に戻った時刻。未復旧なら null |
+
+### AlarmType
+
+アラームの種類によって、値を持つフィールドが決まる。
+
+| 値 | 意味 | `namespace` / `metric_name` | `expression` | `threshold` | `comparison` |
+|---|---|---|---|---|---|
+| `metric` | 1 つのメトリクスを監視する | 必須 | null | 必須 | 必須 |
+| `metric_math` | 計算式の結果を監視する。例は 5xx 率 | null | 必須 | 必須 | 必須 |
+| `anomaly_detection` | 普段の範囲から外れたことを検知する | null | 必須 | null | 必須 |
+| `composite` | 複数のアラームを組み合わせる | null | 必須 | null | null |
+
+この組み合わせに反するデータは検証エラーにする。
 
 ## Impact
 
@@ -201,7 +217,7 @@ TimelineKind の値:
 | `finished_at` | datetime \| null | | 分析の終了時刻 |
 | `conclusion` | Conclusion \| null | | 成功時のみ。下記 |
 | `summary` | string \| null | | 成功時のみ。2〜3 文の要約 |
-| `cause_candidates` | CauseCandidate[] | ○ | confidence の高い順。空でもよい |
+| `cause_candidates` | CauseCandidate[] | ○ | 順序は下記の「原因候補の並び順」に従う。空でもよい |
 | `recommended_actions` | RecommendedAction[] | ○ | priority の順。空でもよい |
 | `open_questions` | string[] | ○ | 確認できなかった点 |
 | `error` | string \| null | | 失敗時のみ。失敗の理由 |
@@ -231,9 +247,16 @@ Conclusion の値:
 | `id` | string | ○ | 形式は `C-1`, `C-2`, ... |
 | `title` | string | ○ | |
 | `description` | string | ○ | |
-| `confidence` | number | ○ | 確からしさ。0.0 以上 1.0 以下 |
+| `confidence` | number | ○ | AI が自己申告する確からしさ。0.0 以上 1.0 以下。並び順に使い、画面には表示しない |
 | `likelihood` | Likelihood | ○ | `likely` / `possible` / `ruled_out` |
 | `evidence_ids` | string[] | ○ | 根拠の証拠 ID。**1 件以上必須** |
+
+#### 原因候補の並び順
+
+1. `likelihood` を `likely`、`possible`、`ruled_out` の順に並べる。
+2. 同じ `likelihood` の中では、`confidence` の高い順に並べる。
+
+画面には `likelihood` だけを表示する。この順にしないと、「可能性あり」が「有力」より上に並ぶことがあるためである。
 
 `ruled_out` は否定された候補を表す。否定の根拠を示すために残す。
 
@@ -321,8 +344,8 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 | `id`, `display_id`, `title`, `status`, `severity`, `scenario` | Incident と同じ |
 | `analysis_status` | `analysis.status` |
 | `conclusion` | `analysis.conclusion`。分析が成功していなければ null |
-| `top_cause` | `ruled_out` 以外で confidence が最も高い原因候補のタイトル。なければ null |
-| `top_cause_confidence` | その confidence。なければ null |
+| `top_cause` | `ruled_out` 以外で、並び順が先頭の原因候補のタイトル。なければ null |
+| `top_cause_likelihood` | その原因候補の `likelihood`。なければ null |
 | `detected_at`, `updated_at` | Incident と同じ |
 
 ## モックデータ (Step 1)
@@ -351,11 +374,16 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 - [ ] [テスト] 原因候補の `evidence_ids` が空だと、検証エラーになる
 - [ ] [テスト] `confidence` が 0.0〜1.0 の範囲外だと、検証エラーになる
 - [ ] [テスト] 「状態の組み合わせ」に反するデータは、検証エラーになる
+- [ ] [テスト] 4 種類の `alarm_type` のデータが、それぞれ検証を通る
+- [ ] [テスト] `alarm_type` の表の組み合わせに反するデータは、検証エラーになる
 - [ ] [テスト] 未知のフィールドを含むデータは、検証エラーになる
 - [ ] [テスト] タイムゾーンのない日時は、検証エラーになる
 - [ ] [テスト] `identified` なのに `ruled_out` 以外の原因候補がないと、検証エラーになる
-- [ ] [テスト] `IncidentSummary` の `top_cause` が、`ruled_out` 以外で confidence が最も高い原因候補になる
-- [ ] [テスト] `ruled_out` 以外の原因候補がなければ、`top_cause` が null になる
+- [ ] [テスト] `IncidentSummary` の `top_cause` が、`ruled_out` 以外で並び順が先頭の原因候補になる
+- [ ] [テスト] `possible` の `confidence` が `likely` より高くても、`top_cause` は `likely` の候補になる
+- [ ] [テスト] 「原因候補の並び順」に反するデータは、検証エラーになる
+- [ ] [テスト] `top_cause_likelihood` が、`top_cause` と同じ原因候補の `likelihood` になる
+- [ ] [テスト] `ruled_out` 以外の原因候補がなければ、`top_cause` と `top_cause_likelihood` が null になる
 - [ ] [テスト] `IncidentSummary` の `conclusion` が、`analysis.conclusion` と一致する
 - [ ] [テスト] `display_id` が `INC-YYYYMMDD-XXXX` の形式で、`detected_at` の JST の日付と `id` の末尾 4 文字に一致する
 - [ ] [静的チェック] モックデータに、ダミー以外の AWS アカウント ID が含まれていない

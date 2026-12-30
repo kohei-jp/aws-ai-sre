@@ -11,7 +11,7 @@ Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 重大度  状態      Incident                    原因候補 (AI の推定)     検知
 中      対応中    INC-20261214-GHJK           分析待ち                 12-14 09:41
                   ALB 5xx 増加 (admin-prod-alb)
-緊急    対応中    INC-20261213-CDEF           環境変数の設定漏れ 86%   12-13 10:08
+緊急    対応中    INC-20261213-CDEF           [有力] 環境変数の設定漏れ 12-13 10:08
                   ALB 5xx 増加 (shop-prod-alb)
 ------------------------------------------------------------------------
                              [もっと見る]
@@ -36,7 +36,7 @@ Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 | `pending` | null | 分析待ち |
 | `running` | null | 分析中 |
 | `failed` | null | 分析失敗 |
-| `succeeded` | `identified` | `top_cause` と `top_cause_confidence` |
+| `succeeded` | `identified` | `top_cause_likelihood` の表示名と `top_cause` |
 | `succeeded` | `inconclusive` | 原因不明 |
 
 `inconclusive` のときは、`top_cause` があっても一覧には表示しない。原因が特定できたように見えるためである。候補は詳細画面で確かめる。
