@@ -32,7 +32,7 @@ backend・frontend・設計書に固有のルールは `.claude/rules/` にあ�
 - **AWS アカウント固有の情報はハードコードしない。** アカウント ID、ARN、プロファイル名、リージョンなどは、環境変数 (`AWS_PROFILE`, `AWS_REGION`, `AISRE_*`) や SAM パラメータで渡す。例には `123456789012` のようなダミー値を使う。
 - エージェントが AWS を操作するときは、`AWS_PROFILE` で指定された **Read-only のプロファイルのみ** を使う。本当の安全策はそのプロファイルの IAM 権限であり、`.claude/settings.json` の制限は補助にすぎない。
 - デプロイ (`sam deploy` など) は人が行う。
-- **`.env` に秘密情報を書かない。** 認証情報は AWS プロファイル、アプリが使う秘密値は SSM Parameter Store を使う。
+- **秘密情報をコミットしない。** `.env` にも書かない。認証情報は AWS プロファイル、アプリが使う秘密値は SSM Parameter Store を使う。
 - エージェントは `.env` 系ファイルを読まない (`.env.example` を除く)。
 
 ## コマンド
