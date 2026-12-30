@@ -229,6 +229,9 @@ sam deploy --guided
 - 個人用の指示は `CLAUDE.local.md` に書きます (Git の管理対象外)。
 - **設計書 (`docs/`) → 実装** の順で進めます。仕様を変えるときは、まず設計書を更新します。
 - `.claude/settings.json` で、テスト・Lint 等は確認なしで実行でき、`aws` コマンドと `git push` は毎回確認、デプロイ・強制 push・`.env` の読み取りは禁止にしています。
+- `.githooks/pre-commit` が、コミットする内容を調べます。メールアドレス・AWS アカウント ID・アクセスキーがあれば、コミットを止めます。
+  - Claude Code では、セッションの開始時に自動で有効になります。
+  - 人がコミットする場合は、`make hooks` を一度実行してください (`make setup` でも有効になります)。
 - エージェントに AWS を触らせる場合は、Read-only の IAM 権限だけを持つプロファイルを `AWS_PROFILE` で指定してください。
 - PR は [テンプレート](.github/pull_request_template.md) に沿って、対応する設計書のセクションを書いてください。
 

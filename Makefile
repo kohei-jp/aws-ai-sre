@@ -1,11 +1,15 @@
 # Common development commands. Backend uses uv, frontend uses npm.
 # Targets become usable once backend/ and frontend/ are added in Step 1.
 
-.PHONY: setup dev backend-dev frontend-dev lint format typecheck test check
+.PHONY: setup hooks dev backend-dev frontend-dev lint format typecheck test test-hooks check
 
-setup:
+setup: hooks
 	cd backend && uv sync
 	cd frontend && npm install
+
+# Enable the pre-commit check for public safety.
+hooks:
+	git config core.hooksPath .githooks
 
 dev:
 	$(MAKE) -j2 backend-dev frontend-dev
@@ -28,7 +32,10 @@ typecheck:
 	cd backend && uv run mypy app
 	cd frontend && npm run typecheck
 
-test:
+test: test-hooks
 	cd backend && uv run pytest
+
+test-hooks:
+	python3 .githooks/test_check_public_safety.py
 
 check: lint typecheck test
