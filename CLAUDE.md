@@ -25,7 +25,7 @@ AI エージェント (Claude Code 等) 向けのガイド。リポジトリを�
 - **原因候補には必ず証拠 ID を付ける。** 根拠が不足する場合は `conclusion = "inconclusive"` とし、推測で埋めない。
 - **Bedrock のモデル ID をコードに直書きしない。** `AISRE_BEDROCK_MODEL_ID` (設定) から読む。
 
-backend・frontend・設計書に固有のルールは `.claude/rules/` にある。対象のファイルを扱うときに自動で読み込まれる。
+backend・frontend・設計書に固有のルールは `.claude/rules/` にある。編集や新規作成の前に、該当するルールを Read で読む。自動の読み込みは、新しいファイルでは書いた後になり、`cat` では行われないため。
 
 ## AWS とシークレットの扱い
 
@@ -50,7 +50,7 @@ backend・frontend・設計書に固有のルールは `.claude/rules/` にあ�
 
 ## 作業完了の定義
 
-- `make check` が通る。実行したコマンドと結果を PR 本文に書く。
+- (`backend/` か `frontend/` を変更する PR) `make check` が通る。実行したコマンドと結果を PR 本文に書く。
 - (実装 PR のみ) `[テスト]` の受け入れ条件ごとに対応するテストがある。
 - 仕様変更がある場合は `docs/` を更新済み。
 - 画面変更がある場合はスクリーンショットを PR に添付。
