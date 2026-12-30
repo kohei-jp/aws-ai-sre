@@ -1,62 +1,60 @@
-"""PreToolUse hook: block commits that would publish private values.
+"""Git pre-commit check: block commits that would publish private values.
 
-Scans lines added since HEAD, plus untracked files, because `git add` and
-`git commit` often run in one command. Exit code 2 blocks the commit.
-Matched values are never printed, only their location.
+Scans only the lines being committed. Matched values are never printed, only
+their location. Enable with `git config core.hooksPath .githooks`.
 """
 
 import re
 import subprocess
 import sys
 from collections.abc import Iterator
-from pathlib import Path
 
-DUMMY_ACCOUNTS = {"123456789012", "111122223333", "000000000000"}
-ALLOWED_EMAIL = re.compile(
-    r"(?:^(?:git|noreply)@|@(?:[\w-]+\.)*example\.(?:com|org|net|jp)$|\.(?:example|test|invalid)$)",
-    re.IGNORECASE,
-)
-ACCOUNT_ID = re.compile(r"arn:aws[\w-]*:[\w-]*:[\w-]*:(\d{12})\b|\b(\d{12})\.dkr\.ecr\.")
+DUMMY_ACCOUNTS = {"123456789012", "111122223333", "444455556666"}
+# 12 digits on their own, but not a decimal fraction or the last part of a UUID.
+ACCOUNT_ID = re.compile(r"(?<![0-9A-Za-z.])(?<![0-9a-f]{4}-[0-9a-f]{4}-)(\d{12})(?![0-9A-Za-z])")
+TIMESTAMP = re.compile(r"20\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])(?:[01]\d|2[0-3])[0-5]\d")
 ACCESS_KEY = re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")
 EMAIL = re.compile(r"[\w.%+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}\b")
+ALLOWED_EMAIL = re.compile(
+    r"^(?:git|noreply)@"
+    r"|@(?:[\w-]+\.)*example\.(?:com|org|net|jp)$"
+    r"|\.(?:example|test|invalid)$"
+    r"|@\dx\.(?:png|jpe?g|webp|gif|svg)$",
+    re.IGNORECASE,
+)
 HUNK = re.compile(r"^@@ -\S+ \+(\d+)")
 
 
-def git(repo: Path, *args: str) -> str:
-    result = subprocess.run(
-        ["git", "-c", "core.quotepath=false", *args], cwd=repo, capture_output=True, check=True
-    )
+def staged_diff() -> str:
+    command = ["git", "-c", "core.quotepath=false", "diff", "--cached", "--unified=0"]
+    command += ["--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"]
+    result = subprocess.run(command, capture_output=True, check=True)
     return result.stdout.decode("utf-8", errors="replace")
 
 
-def find_repo() -> Path:
-    try:
-        return Path(git(Path.cwd(), "rev-parse", "--show-toplevel").strip())
-    except subprocess.CalledProcessError:
-        return Path(__file__).resolve().parents[2]
-
-
-def added_lines(repo: Path) -> Iterator[tuple[str, int, str]]:
-    path, number = "", 0
-    diff = git(repo, "diff", "HEAD", "--unified=0", "--no-color", "--no-ext-diff")
+def added_lines(diff: str) -> Iterator[tuple[str, int, str]]:
+    path, number, in_header = "", 0, True
     for line in diff.split("\n"):
-        if line.startswith("+++ b/"):
-            path = line.removeprefix("+++ b/").rstrip("\t")
+        if line.startswith("diff --git "):
+            in_header = True
         elif match := HUNK.match(line):
-            number = int(match.group(1))
+            number, in_header = int(match.group(1)), False
+        elif in_header:
+            if line.startswith("+++ b/"):
+                path = line.removeprefix("+++ b/").rstrip("\t")
         elif line.startswith("+"):
             yield path, number, line[1:]
             number += 1
-    for name in filter(None, git(repo, "ls-files", "-oz", "--exclude-standard").split("\0")):
-        if (repo / name).is_file():
-            text = (repo / name).read_text(encoding="utf-8", errors="replace")
-            for number, line in enumerate(text.split("\n"), start=1):
-                yield name, number, line
+
+
+def is_real_account(digits: str) -> bool:
+    is_dummy = digits in DUMMY_ACCOUNTS or len(set(digits)) == 1
+    return not is_dummy and not TIMESTAMP.fullmatch(digits)
 
 
 def problems(line: str) -> Iterator[str]:
-    if any((a or b) not in DUMMY_ACCOUNTS for a, b in ACCOUNT_ID.findall(line)):
-        yield "AWS account ID (use 123456789012)"
+    if any(is_real_account(digits) for digits in ACCOUNT_ID.findall(line)):
+        yield "possible AWS account ID (use 123456789012)"
     if ACCESS_KEY.search(line):
         yield "AWS access key ID"
     if any(not ALLOWED_EMAIL.search(email) for email in EMAIL.findall(line)):
@@ -66,14 +64,14 @@ def problems(line: str) -> Iterator[str]:
 def main() -> int:
     found = [
         f"{path}:{number}: {problem}"
-        for path, number, line in added_lines(find_repo())
+        for path, number, line in added_lines(staged_diff())
         for problem in problems(line)
     ]
     if not found:
         return 0
     print("Commit blocked: this repository is public. Remove these values:", file=sys.stderr)
     print("\n".join(found), file=sys.stderr)
-    return 2
+    return 1
 
 
 if __name__ == "__main__":

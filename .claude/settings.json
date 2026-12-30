@@ -26,18 +26,28 @@
     "ask": [
       "Bash(aws:*)",
       "Bash(git push:*)",
+      "Bash(git -C * push*)",
+      "Bash(git -c * push*)",
       "mcp__awslabs_aws-api-mcp-server__call_aws"
     ],
     "deny": [
       "Bash(sam deploy:*)",
       "Bash(sam sync:*)",
       "Bash(sam delete:*)",
-      "Bash(git push --force:*)",
-      "Bash(git push -f:*)",
-      "Bash(git push --force-with-lease:*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push -uf*)",
       "Bash(git push * --force*)",
-      "Bash(git push * -f)",
-      "Bash(git push * -f *)",
+      "Bash(git push * -f*)",
+      "Bash(git push * -uf*)",
+      "Bash(git push * +*)",
+      "Bash(git -C * push* --force*)",
+      "Bash(git -C * push* -f*)",
+      "Bash(git -C * push* -uf*)",
+      "Bash(git -C * push* +*)",
+      "Bash(git commit --no-verify*)",
+      "Bash(git commit * --no-verify*)",
+      "Bash(git commit -n *)",
       "Bash(git reset --hard:*)",
       "Edit(./frontend/src/lib/api-types.gen.ts)",
       "Read(./**/.env)",
@@ -54,16 +64,13 @@
     ]
   },
   "hooks": {
-    "PreToolUse": [
+    "SessionStart": [
       {
-        "matcher": "Bash",
         "hooks": [
           {
             "type": "command",
-            "if": "Bash(git commit *)",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/check_public_safety.py\"",
-            "timeout": 30,
-            "onFailure": "block"
+            "command": "git -C \"$CLAUDE_PROJECT_DIR\" config core.hooksPath .githooks",
+            "timeout": 10
           }
         ]
       }
