@@ -217,7 +217,7 @@ TimelineKind の値:
 | `finished_at` | datetime \| null | | 分析の終了時刻 |
 | `conclusion` | Conclusion \| null | | 成功時のみ。下記 |
 | `summary` | string \| null | | 成功時のみ。2〜3 文の要約 |
-| `cause_candidates` | CauseCandidate[] | ○ | confidence の高い順。空でもよい |
+| `cause_candidates` | CauseCandidate[] | ○ | 順序は下記の「原因候補の並び順」に従う。空でもよい |
 | `recommended_actions` | RecommendedAction[] | ○ | priority の順。空でもよい |
 | `open_questions` | string[] | ○ | 確認できなかった点 |
 | `error` | string \| null | | 失敗時のみ。失敗の理由 |
@@ -250,6 +250,13 @@ Conclusion の値:
 | `confidence` | number | ○ | AI が自己申告する確からしさ。0.0 以上 1.0 以下。並び順に使い、画面には表示しない |
 | `likelihood` | Likelihood | ○ | `likely` / `possible` / `ruled_out` |
 | `evidence_ids` | string[] | ○ | 根拠の証拠 ID。**1 件以上必須** |
+
+#### 原因候補の並び順
+
+1. `likelihood` を `likely`、`possible`、`ruled_out` の順に並べる。
+2. 同じ `likelihood` の中では、`confidence` の高い順に並べる。
+
+画面には `likelihood` だけを表示する。この順にしないと、「可能性あり」が「有力」より上に並ぶことがあるためである。
 
 `ruled_out` は否定された候補を表す。否定の根拠を示すために残す。
 
@@ -337,7 +344,7 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 | `id`, `display_id`, `title`, `status`, `severity`, `scenario` | Incident と同じ |
 | `analysis_status` | `analysis.status` |
 | `conclusion` | `analysis.conclusion`。分析が成功していなければ null |
-| `top_cause` | `ruled_out` 以外で confidence が最も高い原因候補のタイトル。なければ null |
+| `top_cause` | `ruled_out` 以外で、並び順が先頭の原因候補のタイトル。なければ null |
 | `top_cause_likelihood` | その原因候補の `likelihood`。なければ null |
 | `detected_at`, `updated_at` | Incident と同じ |
 
@@ -372,7 +379,9 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 - [ ] [テスト] 未知のフィールドを含むデータは、検証エラーになる
 - [ ] [テスト] タイムゾーンのない日時は、検証エラーになる
 - [ ] [テスト] `identified` なのに `ruled_out` 以外の原因候補がないと、検証エラーになる
-- [ ] [テスト] `IncidentSummary` の `top_cause` が、`ruled_out` 以外で confidence が最も高い原因候補になる
+- [ ] [テスト] `IncidentSummary` の `top_cause` が、`ruled_out` 以外で並び順が先頭の原因候補になる
+- [ ] [テスト] `possible` の `confidence` が `likely` より高くても、`top_cause` は `likely` の候補になる
+- [ ] [テスト] 「原因候補の並び順」に反するデータは、検証エラーになる
 - [ ] [テスト] `top_cause_likelihood` が、`top_cause` と同じ原因候補の `likelihood` になる
 - [ ] [テスト] `ruled_out` 以外の原因候補がなければ、`top_cause` と `top_cause_likelihood` が null になる
 - [ ] [テスト] `IncidentSummary` の `conclusion` が、`analysis.conclusion` と一致する

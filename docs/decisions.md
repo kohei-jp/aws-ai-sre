@@ -28,7 +28,7 @@
 | D-20 | 2026-12-30 | 画面の設計書は 1 画面 1 ファイルで `docs/05-ui/` に置く。共通のルールは `docs/05-ui.md` に置く | 画面が増えても、関係するファイルだけを読んでレビューと実装ができる |
 | D-21 | 2026-12-30 | 一覧の要約 (`IncidentSummary`) に `conclusion` を追加する (Q-4 の決定) | `inconclusive` でも候補があると、一覧では原因が特定できたように見えるため |
 | D-22 | 2026-12-30 | `AlarmTrigger` に `alarm_type` と `expression` を追加し、種類によって必須のフィールドを変える | 5xx 率のような計算式のアラームや複合アラームは、メトリクス名やしきい値を持たないことがある。後から変えると API の互換性が壊れる |
-| D-23 | 2026-12-30 | `confidence` の数値は画面に表示せず、`likelihood` だけを見せる。一覧の要約は `top_cause_confidence` を `top_cause_likelihood` に置き換える | `confidence` は AI の自己申告の値で、正解率と誤解されるため |
+| D-23 | 2026-12-30 | `confidence` の数値は画面に表示せず、`likelihood` だけを見せる。一覧の要約は `top_cause_confidence` を `top_cause_likelihood` に置き換える。原因候補は `likelihood`、`confidence` の順で並べる | `confidence` は AI の自己申告の値で、正解率と誤解されるため |
 | D-24 | 2026-12-30 | アラームのメール通知を MVP に含め、Step 2 で作る。CloudWatch Alarm から SNS に直接送る | 画面を開いていなくても障害に気付ける。本システムが止まっても通知が届く |
 | D-25 | 2026-12-30 | Incident の状態を変更する API は Step 2 で作る | `open` のまま閉じられないと、後の障害が古い Incident に追記され続ける |
 
