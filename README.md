@@ -226,6 +226,7 @@ sam deploy --guided
 - エージェントへの指示・規約は [CLAUDE.md](CLAUDE.md) にまとめています。
 - **設計書 (`docs/`) → 実装** の順で進めます。仕様を変えるときは、まず設計書を更新します。
 - `.claude/settings.json` で、テスト・Lint 等は確認なしで実行でき、`aws` コマンドと `git push` は毎回確認、デプロイ・強制 push・`.env` の読み取りは禁止にしています。
+- `.claude/hooks/check_public_safety.py` が、エージェントの `git commit` の前に変更内容を調べます。メールアドレス・AWS アカウント ID・アクセスキーがあれば、コミットを止めます。
 - エージェントに AWS を触らせる場合は、Read-only の IAM 権限だけを持つプロファイルを `AWS_PROFILE` で指定してください。
 - PR は [テンプレート](.github/pull_request_template.md) に沿って、対応する設計書のセクションを書いてください。
 
