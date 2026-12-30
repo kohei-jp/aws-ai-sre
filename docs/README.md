@@ -7,8 +7,8 @@ AWS 特化型 AI SRE の設計書です。実装は設計書のレビュー後�
 | — | [プロダクト構想](concept/product-concept-v1.2.html) | 構想の原本 (Draft 1.2) | — | 確定 |
 | 01 | [概要](01-overview.md) | 目的・スコープ・開発ステップ | Step 1 前 | 確定 |
 | 02 | [アーキテクチャ](02-architecture.md) | 全体構成、層構造、ディレクトリ構成、環境変数 | Step 1 前 | 確定 |
-| 03 | [データモデル](03-data-model.md) | Incident / 証拠 / 分析 / 人の判定 | Step 1 前 | レビュー中 |
-| 04 | API | REST API 仕様 | Step 1 前 | 未作成 |
+| 03 | [データモデル](03-data-model.md) | Incident / 証拠 / 分析 / 人の判定 | Step 1 前 | 確定 |
+| 04 | [API](04-api.md) | REST API 仕様 | Step 1 前 | レビュー中 |
 | 05 | 画面 | Incident 一覧・詳細画面 | Step 1 前 | 未作成 |
 | 06 | インフラ・IAM | SAM リソース、IAM、デプロイ | Step 2 前 | 未作成 |
 | 07 | AI 分析 | Bedrock 呼び出し、固定 JSON 出力、コスト | Step 3 前 | 未作成 |
