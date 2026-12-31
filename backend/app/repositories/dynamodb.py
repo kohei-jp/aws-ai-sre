@@ -14,7 +14,7 @@ from app.repositories.paging import Position
 
 if TYPE_CHECKING:
     from mypy_boto3_dynamodb.client import DynamoDBClient
-    from mypy_boto3_dynamodb.type_defs import AttributeValueTypeDef
+    from mypy_boto3_dynamodb.type_defs import AttributeValueTypeDef, PutTypeDef
 
 _MAX_BODY_BYTES = 350 * 1024
 _RETENTION = timedelta(days=365)
@@ -24,7 +24,7 @@ _ULID = TypeAdapter(Ulid)
 
 
 class VersionConflictError(Exception):
-    """読んだ後に、別の処理が同じ Incident を書き換えていた。"""
+    """読んだ後に、別の処理が同じ Incident か控えを書き換えていた。"""
 
 
 @dataclass(frozen=True)
@@ -130,7 +130,21 @@ class DynamoDbIncidentRepository:
         return updated
 
     def get_alarm_record(self, alarm_arn: str) -> AlarmRecord:
-        raise NotImplementedError
+        """保存されていなければ、空の控えを返す。"""
+        response = self._client.get_item(
+            TableName=self._table_name, Key={"pk": {"S": _alarm_pk(alarm_arn)}}, ConsistentRead=True
+        )
+        item = response.get("Item")
+        if item is None:
+            return AlarmRecord(alarm_arn)
+        return AlarmRecord(
+            alarm_arn=alarm_arn,
+            incident_id=item["incident_id"]["S"] if "incident_id" in item else None,
+            last_ok_at=(
+                datetime.fromisoformat(item["last_ok_at"]["S"]) if "last_ok_at" in item else None
+            ),
+            version=int(item["version"]["N"]),
+        )
 
     def save_alarm(
         self,
@@ -139,29 +153,68 @@ class DynamoDbIncidentRepository:
         create: Incident | None = None,
         update: Incident | None = None,
     ) -> None:
-        raise NotImplementedError
+        """控えと Incident を、1 つのトランザクションで書く。
+
+        record と update の version には、読んだときの値を入れて渡す。どちらかが保存済みの
+        version と違えば、何も書かずに VersionConflictError を送出する。
+        """
+        puts = [self._alarm_put(record)]
+        if create is not None:
+            puts.append(self._incident_put(create, expected_version=None))
+        if update is not None:
+            updated = update.model_copy(update={"version": update.version + 1})
+            puts.append(self._incident_put(updated, expected_version=update.version))
+        try:
+            self._client.transact_write_items(TransactItems=[{"Put": put} for put in puts])
+        except self._client.exceptions.TransactionCanceledException as error:
+            codes = {reason.get("Code") for reason in error.response["CancellationReasons"]}
+            # 同じ項目を書いている別のトランザクションがあると、TransactionConflict になる。
+            if codes & {"ConditionalCheckFailed", "TransactionConflict"}:
+                raise VersionConflictError(record.alarm_arn) from error
+            raise
 
     def _put(self, incident: Incident, *, expected_version: int | None) -> None:
-        """expected_version が None なら、まだ保存されていない場合だけ書き込む。"""
-        item = self._to_item(incident)
         try:
-            if expected_version is None:
-                self._client.put_item(
-                    TableName=self._table_name,
-                    Item=item,
-                    ConditionExpression="attribute_not_exists(pk)",
-                )
-            else:
-                self._client.put_item(
-                    TableName=self._table_name,
-                    Item=item,
-                    ConditionExpression="version = :expected",
-                    ExpressionAttributeValues={":expected": {"N": str(expected_version)}},
-                )
+            self._client.put_item(**self._incident_put(incident, expected_version=expected_version))
         except ClientError as error:
             if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
                 raise VersionConflictError(incident.id) from error
             raise
+
+    def _incident_put(self, incident: Incident, *, expected_version: int | None) -> "PutTypeDef":
+        return self._conditional_put(self._to_item(incident), expected_version)
+
+    def _alarm_put(self, record: AlarmRecord) -> "PutTypeDef":
+        item: dict[str, AttributeValueTypeDef] = {
+            "pk": {"S": _alarm_pk(record.alarm_arn)},
+            "version": {"N": str(record.version + 1)},
+            "expires_at": self._expires_at(),
+        }
+        if record.incident_id is not None:
+            item["incident_id"] = {"S": record.incident_id}
+        if record.last_ok_at is not None:
+            item["last_ok_at"] = {"S": record.last_ok_at.isoformat()}
+        return self._conditional_put(item, record.version or None)
+
+    def _conditional_put(
+        self, item: "dict[str, AttributeValueTypeDef]", expected_version: int | None
+    ) -> "PutTypeDef":
+        """expected_version が None なら、まだ保存されていない場合だけ書き込む。"""
+        if expected_version is None:
+            return {
+                "TableName": self._table_name,
+                "Item": item,
+                "ConditionExpression": "attribute_not_exists(pk)",
+            }
+        return {
+            "TableName": self._table_name,
+            "Item": item,
+            "ConditionExpression": "version = :expected",
+            "ExpressionAttributeValues": {":expected": {"N": str(expected_version)}},
+        }
+
+    def _expires_at(self) -> "AttributeValueTypeDef":
+        return {"N": str(int((self._now() + _RETENTION).timestamp()))}
 
     def _to_item(self, incident: Incident) -> "dict[str, AttributeValueTypeDef]":
         body = incident.model_dump_json()
@@ -178,9 +231,13 @@ class DynamoDbIncidentRepository:
             "status": {"S": incident.status.value},
             "list_pk": {"S": _LIST_PK},
             "list_sk": {"S": _list_sk(incident.detected_at, incident.id)},
-            "expires_at": {"N": str(int((self._now() + _RETENTION).timestamp()))},
+            "expires_at": self._expires_at(),
         }
 
 
 def _pk(incident_id: str) -> str:
     return f"INCIDENT#{incident_id}"
+
+
+def _alarm_pk(alarm_arn: str) -> str:
+    return f"ALARM#{alarm_arn}"
