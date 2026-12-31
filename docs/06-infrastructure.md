@@ -22,7 +22,9 @@
   - EventBridge が Lambda を呼べないときの、SQS への線。
   - API の 5xx を監視する線。
   - Step 3 の `investigate` が、監視対象を参照する線。
-- 図は SVG で、AWS の公式アイコンを使う。構成を変えるときは、テンプレートと同じ PR で更新する。
+- 図は、[generate_infrastructure.py](images/generate_infrastructure.py) で生成した SVG である。アイコンは AWS の公式のものを使う。
+- SVG は直接編集しない。スクリプトを直し、生成し直す。手順はスクリプトの先頭に書く。
+- 構成を変えるときは、テンプレートと同じ PR で図も更新する。
 
 ### 作るリソース
 
