@@ -31,9 +31,9 @@ config:
     lineColor: "#666666"
     textColor: "#333333"
     titleColor: "#333333"
-    clusterBkg: "#f5f5f5"
+    clusterBkg: "#ffffff"
     clusterBorder: "#bfbfbf"
-    edgeLabelBackground: "#f5f5f5"
+    edgeLabelBackground: "#ffffff"
   flowchart:
     curve: stepAfter
 ---
