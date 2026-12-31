@@ -1,4 +1,4 @@
-"""Acceptance criteria of docs/03-data-model.md, except the mock data ones."""
+"""docs/03-data-model.md の受け入れ条件のうち、モックデータ以外を確かめる。"""
 
 import re
 from typing import Any
@@ -27,7 +27,7 @@ def assert_valid(data: dict[str, Any]) -> None:
 
 
 def assert_invalid(data: dict[str, Any], message: str) -> None:
-    """The message keeps a test from passing because of an unrelated error."""
+    """別の原因のエラーでテストが通らないように、メッセージも確かめる。"""
     with pytest.raises(ValidationError, match=re.escape(message)):
         Incident.model_validate(data)
 
@@ -40,7 +40,7 @@ def test_valid_incident_keeps_every_field() -> None:
     assert_valid(incident_data())
 
 
-# References
+# 参照の整合性
 
 
 def test_cause_with_unknown_evidence_is_invalid() -> None:
@@ -85,7 +85,7 @@ def test_duplicate_action_id_is_invalid() -> None:
     assert_invalid(data, "duplicate ID: A-1")
 
 
-# Field rules
+# フィールドのルール
 
 
 def test_cause_without_evidence_is_invalid() -> None:
@@ -183,7 +183,7 @@ def test_display_id_that_does_not_match_is_invalid(display_id: str) -> None:
     assert_invalid(data, "display_id must be INC-20261213-CDEF")
 
 
-# Alarm types
+# アラームの種類
 
 
 ALARM_TYPES = ["metric", "metric_math", "anomaly_detection", "composite"]
@@ -212,7 +212,7 @@ def test_alarm_type_with_wrong_fields_is_invalid(alarm_type: str, field: str) ->
     assert_invalid(data, message)
 
 
-# Combinations of states
+# 状態の組み合わせ
 
 
 @pytest.mark.parametrize("status", ["pending", "running", "failed"])
@@ -293,7 +293,7 @@ def test_success_without_window_end_is_invalid() -> None:
     assert_invalid(data, "investigation_window.end is required when analysis is succeeded")
 
 
-# Order of causes
+# 原因候補の並び順
 
 
 @pytest.mark.parametrize(
@@ -369,7 +369,7 @@ def test_summary_has_no_conclusion_before_success(status: str) -> None:
     assert summary["conclusion"] is None
 
 
-# ID formats
+# ID の形式
 
 
 @pytest.mark.parametrize("bad_id", ["EV-0", "EV-", "ev-1", "C-1"])

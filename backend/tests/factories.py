@@ -1,4 +1,4 @@
-"""Valid incident payloads. Tests change one part of them to check one rule."""
+"""検証を通る Incident のデータ。各テストは一部だけを変えて、1 つのルールを確かめる。"""
 
 from typing import Any
 
@@ -116,7 +116,7 @@ def trigger_data(alarm_type: str = "metric") -> dict[str, Any]:
 
 
 def incident_data() -> dict[str, Any]:
-    """An open incident whose analysis succeeded and identified a cause."""
+    """対応中で、分析が原因を特定した Incident。他のデータの元になる。"""
     return {
         "id": "01JF3Q8Z5N6V7W8X9Y0ZABCDEF",
         "display_id": "INC-20261213-CDEF",
@@ -193,7 +193,7 @@ def incident_data() -> dict[str, Any]:
 
 
 def incident_with_analysis(status: str) -> dict[str, Any]:
-    """An incident whose analysis has not succeeded."""
+    """分析が成功していない Incident。status には succeeded 以外を渡す。"""
     data = incident_data()
     data["analysis"] |= {
         "status": status,

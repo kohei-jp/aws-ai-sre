@@ -1,5 +1,5 @@
-# Common development commands. Backend uses uv, frontend uses npm.
-# Frontend commands are skipped until frontend/ is added in Step 1.
+# 開発でよく使うコマンド。backend は uv、frontend は npm を使う。
+# frontend/ を追加するまで、frontend の処理は飛ばす。
 
 HAS_FRONTEND := $(wildcard frontend/package.json)
 
@@ -9,7 +9,7 @@ setup: hooks
 	cd backend && uv sync
 	$(if $(HAS_FRONTEND),cd frontend && npm install)
 
-# Enable the pre-commit check for public safety.
+# 公開してはいけない値を調べる pre-commit フックを有効にする。
 hooks:
 	git config core.hooksPath .githooks
 

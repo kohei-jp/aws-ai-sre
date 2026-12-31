@@ -1,4 +1,8 @@
-"""Incident data model. The specification is docs/03-data-model.md."""
+"""Incident のデータモデル。
+
+仕様の正は docs/03-data-model.md、コード上の型の正は本ファイルとする (D-9)。
+食い違いを見つけたら、どちらかに合わせて直さず、止まって確認する。
+"""
 
 from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta, timezone
@@ -23,7 +27,7 @@ def _to_utc(value: datetime) -> datetime:
 
 
 UtcDatetime = Annotated[AwareDatetime, AfterValidator(_to_utc)]
-# 26 characters of Crockford's Base32. The first is at most 7 to fit in 128 bits.
+# Crockford の Base32 で 26 文字。128 ビットに収めるため、先頭は 7 以下になる。
 Ulid = Annotated[str, Field(pattern=r"^[0-7][0-9A-HJKMNP-TV-Z]{25}$")]
 EvidenceId = Annotated[str, Field(pattern=r"^EV-[1-9][0-9]*$")]
 CauseId = Annotated[str, Field(pattern=r"^C-[1-9][0-9]*$")]
@@ -96,7 +100,7 @@ class Conclusion(StrEnum):
 
 
 class Likelihood(StrEnum):
-    """Members are in display order: the most likely causes come first."""
+    """原因候補の確からしさ。定義の順が、原因候補の並び順になる (D-23)。"""
 
     LIKELY = "likely"
     POSSIBLE = "possible"
@@ -115,10 +119,12 @@ class Verdict(StrEnum):
 
 
 class _Model(BaseModel):
+    """全モデルの基底。未知のフィールドを受け付けない。"""
+
     model_config = ConfigDict(extra="forbid")
 
 
-# The fields of AlarmTrigger that have a value for each alarm type.
+# アラームの種類ごとに、値が必須のフィールド。ここにないものは null にする (D-22)。
 _ALARM_FIELDS = {
     AlarmType.METRIC: {"namespace", "metric_name", "threshold", "comparison"},
     AlarmType.METRIC_MATH: {"expression", "threshold", "comparison"},
@@ -128,6 +134,8 @@ _ALARM_FIELDS = {
 
 
 class AlarmTrigger(_Model):
+    """Incident の起点になったアラーム。"""
+
     alarm_name: str
     alarm_arn: str
     alarm_type: AlarmType
@@ -170,11 +178,15 @@ class Impact(_Model):
 
 
 class InvestigationWindow(_Model):
+    """調査で参照した時間の範囲。分析を後から再現するために残す。"""
+
     start: UtcDatetime
     end: UtcDatetime | None = None
 
 
 class TimelineEvent(_Model):
+    """Incident の出来事。人の操作の記録 (監査ログ) も兼ねる。"""
+
     at: UtcDatetime
     kind: TimelineKind
     summary: str
@@ -219,6 +231,8 @@ class LogEvidence(_EvidenceBase):
 
 
 class CloudTrailEvidence(_EvidenceBase):
+    """実行者と対象リソースは、ARN または名前の文字列で持つ (D-26)。"""
+
     type: Literal[EvidenceType.CLOUDTRAIL_EVENT]
     event_name: str
     event_source: str
@@ -250,6 +264,8 @@ class CauseCandidate(_Model):
 
 
 class RecommendedAction(_Model):
+    """推奨対応。提案だけを行い、システムは実行しない。"""
+
     id: ActionId
     title: str
     description: str
@@ -259,6 +275,8 @@ class RecommendedAction(_Model):
 
 
 class Analysis(_Model):
+    """最新の AI 分析。失敗しても、Incident は対応中のまま扱える。"""
+
     status: AnalysisStatus
     analyzer: Analyzer
     model_id: str | None = None
@@ -273,7 +291,7 @@ class Analysis(_Model):
 
     @property
     def top_cause(self) -> CauseCandidate | None:
-        """The first cause that is not ruled out. Causes are already in order."""
+        """否定されていない先頭の原因候補。並び順は検証済みなので、ここでは並べ替えない。"""
         remaining = (c for c in self.cause_candidates if c.likelihood != Likelihood.RULED_OUT)
         return next(remaining, None)
 
@@ -313,6 +331,8 @@ class CauseVerdict(_Model):
 
 
 class Feedback(_Model):
+    """原因候補に対する人の判定。AI の精度を測るために使う。"""
+
     cause_verdicts: list[CauseVerdict]
     confirmed_root_cause: str | None = None
 
@@ -374,6 +394,8 @@ class Incident(_Model):
 
 
 class IncidentSummary(_Model):
+    """一覧用の軽い要約。証拠などの大きなデータは含めない。"""
+
     id: Ulid
     display_id: str
     title: str
