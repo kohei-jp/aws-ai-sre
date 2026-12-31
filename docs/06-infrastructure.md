@@ -14,7 +14,11 @@
 
 ## インフラ構成図
 
-実線は Step 2 で作るもの、破線は Step 3 で追加するものを表す。矢印は、要求やデータの流れる向きを示す。
+矢印は、要求やデータの流れる向きを示す。色は次の 3 つに分ける。
+
+- 青: Step 2 で作るもの
+- 黄: Step 3 で追加するもの。枠と線は破線にする
+- 白: 監視対象 (既存) と利用者
 
 ```mermaid
 ---
@@ -107,8 +111,11 @@ flowchart TB
   INV -.-> EVS3
   INV -.-> DDB
 
-  classDef future stroke-dasharray:5 5
-  class Q,INV,EVS3,BR,STEP3 future
+  classDef step2 fill:#e8f1fb,stroke:#5b8dbf
+  classDef step3 fill:#fdf3e1,stroke:#c99a4b,stroke-dasharray:5 5
+  class CF,BUDGET,WEBS3,COG,GW,API,EB,ING,DLQ,DDB,SYS,SNS step2
+  class Q,INV,EVS3,BR step3
+  style STEP3 stroke-dasharray:5 5
 ```
 
 - VPC は使わない。どのサービスも、VPC の外で動かせるためである。
