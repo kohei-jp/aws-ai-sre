@@ -17,3 +17,7 @@ export function detailHref(id: string, status?: IncidentStatus): string {
   if (status) query.set("status", status);
   return `/incidents/detail?${query}`;
 }
+
+export function isUlid(value: string): boolean {
+  return /^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(value);
+}
