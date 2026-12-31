@@ -102,6 +102,11 @@ def trigger_data(alarm_type: str = "metric") -> dict[str, Any]:
             "comparison": "GreaterThanUpperThreshold",
         },
         "composite": {"expression": "ALARM(a) AND ALARM(b)"},
+        "log": {
+            "expression": "filter level = 'ERROR' | stats count(*)",
+            "threshold": 10.0,
+            "comparison": "GreaterThanThreshold",
+        },
     }
     return {
         "alarm_name": "shop-prod-alb-5xx",
@@ -110,6 +115,8 @@ def trigger_data(alarm_type: str = "metric") -> dict[str, Any]:
         "state_changed_at": "2026-12-13T01:08:00Z",
         "reason": "Threshold Crossed",
         "recovered_at": None,
+        "fired_count": 1,
+        "last_fired_at": "2026-12-13T01:08:00Z",
         **empty,
         **by_type[alarm_type],
     }
@@ -148,6 +155,7 @@ def incident_data() -> dict[str, Any]:
                 "kind": "alarm_triggered",
                 "summary": "summary",
                 "actor": "system",
+                "actor_id": None,
                 "evidence_ids": ["EV-1"],
             }
         ],
@@ -207,6 +215,11 @@ def incident_with_analysis(status: str) -> dict[str, Any]:
     data["investigation_window"]["end"] = None
     data["feedback"]["cause_verdicts"] = []
     return data
+
+
+def not_supported_incident() -> dict[str, Any]:
+    """分析の対象外の Incident。"""
+    return incident_with_analysis("not_supported") | {"scenario": "other"}
 
 
 def inconclusive_incident() -> dict[str, Any]:

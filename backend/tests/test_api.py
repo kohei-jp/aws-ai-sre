@@ -89,6 +89,10 @@ def test_list_item_matches_the_example_in_the_design(client: TestClient) -> None
         "conclusion": "identified",
         "top_cause": "直近のデプロイ (shop-api:42) の環境変数の設定漏れ",
         "top_cause_likelihood": "likely",
+        "recovered_at": None,
+        "fired_count": 1,
+        "last_fired_at": "2026-12-13T01:08:00Z",
+        "confirmed_root_cause": None,
         "detected_at": "2026-12-13T01:08:00Z",
         "updated_at": "2026-12-13T01:11:30Z",
     } in items
