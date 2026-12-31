@@ -12,23 +12,92 @@
 4. **監視対象の AWS リソースは変更しない。** 権限は参照だけにする。
 5. **使わない間は、ほとんど費用がかからない。** 常時課金のサーバーは置かない。
 
-## 全体像
+## インフラ構成図
+
+実線は Step 2 で作るもの、破線は Step 3 で追加するものを表す。矢印は、要求やデータの流れる向きを示す。
 
 ```mermaid
-flowchart LR
-  ALARM[CloudWatch Alarm] -->|発火・復旧| SNS[SNS トピック]
-  SNS -->|メール| USER[オンコールエンジニア]
-  ALARM -->|状態変化イベント| EB[EventBridge ルール]
-  EB --> ING[Lambda: ingest]
-  ING --> DDB[(DynamoDB)]
-  ING -.失敗.-> DLQ[SQS: 失敗したイベント]
-  USER --> CF[CloudFront + S3: 画面]
-  USER -->|ログイン| COG[Cognito]
-  CF -.画面の表示.-> USER
-  USER -->|トークン付き| GW[API Gateway]
-  GW --> API[Lambda: api]
+flowchart TB
+  USER(["利用者 (ブラウザ)"])
+
+  subgraph AWS["AWS アカウント"]
+    subgraph GLOBAL["グローバル"]
+      CF["CloudFront<br/>画面の配信"]
+      BUDGET["AWS Budgets<br/>月額費用の監視"]
+    end
+
+    subgraph REGION["東京リージョン (ap-northeast-1)"]
+      subgraph WEB["画面と API"]
+        WEBS3[("S3<br/>画面のファイル")]
+        COG["Cognito<br/>ログイン"]
+        GW["API Gateway<br/>トークンの検証"]
+        API["Lambda<br/>api"]
+      end
+
+      subgraph TARGET["監視対象 (既存)"]
+        APP["ALB など"]
+        ALARM["CloudWatch Alarm"]
+      end
+
+      subgraph INGEST["取込"]
+        EB["EventBridge<br/>ルール"]
+        ING["Lambda<br/>ingest"]
+        DLQ["SQS<br/>失敗したイベント"]
+      end
+
+      subgraph STEP3["Step 3 で追加"]
+        Q["SQS<br/>調査の依頼"]
+        INV["Lambda<br/>investigate"]
+        BR["Bedrock<br/>AI 分析"]
+        EVS3[("S3<br/>証拠の生データ")]
+      end
+
+      DDB[("DynamoDB<br/>Incident")]
+
+      subgraph NOTIFY["監視と通知"]
+        SYS["CloudWatch Alarm<br/>本システム用"]
+        SNS["SNS<br/>通知用トピック"]
+      end
+    end
+  end
+
+  MAIL(["利用者 (メール)"])
+
+  USER -->|画面を開く| CF
+  USER -->|ログイン| COG
+  USER -->|データの取得と更新| GW
+  CF --> WEBS3
+  GW --> API
   API --> DDB
+
+  APP -->|メトリクス| ALARM
+  ALARM -->|状態変化| EB
+  ALARM -->|発火・復旧| SNS
+  EB --> ING
+  EB -->|失敗| DLQ
+  ING -->|失敗| DLQ
+  ING --> DDB
+
+  DLQ -->|滞留| SYS
+  GW -->|5xx| SYS
+  SYS --> SNS
+  SNS --> MAIL
+  BUDGET --> MAIL
+
+  ING -.-> Q
+  Q -.-> INV
+  APP -.->|参照のみ| INV
+  INV -.-> BR
+  INV -.-> EVS3
+  INV -.-> DDB
+
+  classDef future stroke-dasharray:5 5
+  class Q,INV,EVS3,BR,STEP3 future
 ```
+
+- VPC は使わない。どのサービスも、VPC の外で動かせるためである。
+- IAM ロールと CloudWatch Logs は、図を読みやすくするために省いた。内容は「[IAM](#iam)」と「[本システムの監視](#本システムの監視)」に書く。
+- 構成を変えるときは、テンプレートと同じ PR でこの図も更新する。
 
 ### 作るリソース
 
