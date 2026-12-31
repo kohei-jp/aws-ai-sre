@@ -2,7 +2,7 @@
 
 AI エージェント (Claude Code 等) 向けのガイド。リポジトリを読んでも分からないことと、毎回守るルールだけを書く。製品の説明は [README.md](README.md)、設計は [docs/README.md](docs/README.md) にある。
 
-現在のフェーズは **Step 1 (ローカル画面 + 疑似 Incident)** の実装中。`frontend/` `infra/` はまだない。
+現在のフェーズは **Step 1 (ローカル画面 + 疑似 Incident)** の実装中。`infra/` はまだない。
 
 ## 進め方のルール
 
@@ -44,7 +44,7 @@ backend・frontend・設計書に固有のルールは `.claude/rules/` にあ�
 
 ## コマンド
 
-ルートの `Makefile` から実行する。`frontend/` を追加するまで、frontend の処理は飛ばされる。`make dev` は、API と画面を追加するまで失敗する。
+ルートの `Makefile` から実行する。
 
 | 目的 | コマンド |
 |---|---|
@@ -52,6 +52,7 @@ backend・frontend・設計書に固有のルールは `.claude/rules/` にあ�
 | すべてのチェック (PR 前に実行) | `make check` |
 | 個別のチェック | `make lint` / `make typecheck` / `make test` |
 | フォーマット | `make format` |
+| API の型を生成し直す (`backend/app/models.py` を変えたとき) | `make types` |
 | backend のテストを 1 ファイルだけ実行 | `cd backend && uv run pytest tests/<ファイル名>` |
 | ローカル起動 | `make dev` (backend は 8000 番、frontend は 3000 番) |
 

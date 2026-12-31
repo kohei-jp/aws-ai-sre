@@ -121,7 +121,8 @@ class Verdict(StrEnum):
 class _Model(BaseModel):
     """全モデルの基底。未知のフィールドを受け付けない。"""
 
-    model_config = ConfigDict(extra="forbid")
+    # API は値がないフィールドも null で返す。OpenAPI でも、省略されないことを示す。
+    model_config = ConfigDict(extra="forbid", json_schema_serialization_defaults_required=True)
 
 
 # アラームの種類ごとに、値が必須のフィールド。ここにないものは null にする (D-22)。

@@ -164,8 +164,6 @@ API Gateway / Lambda (API) → Web UI (Next.js)
 
 ## セットアップとローカル起動
 
-Step 1 の実装後に以下の手順で動くようになります。
-
 ```bash
 git clone https://github.com/kohei-jp/aws-ai-sre.git
 cd aws-ai-sre

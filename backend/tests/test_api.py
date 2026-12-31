@@ -291,3 +291,10 @@ def test_same_app_runs_locally_and_on_lambda() -> None:
     assert local.status_code == 200
     assert on_lambda.get("statusCode") == 200
     assert on_lambda["body"] == local.text
+
+
+def test_openapi_says_that_no_field_is_omitted(client: TestClient) -> None:
+    """値がないフィールドは null で返る。画面の型で、省略の可能性をなくすために確かめる。"""
+    schemas = client.get("/openapi.json").json()["components"]["schemas"]
+    for name, schema in schemas.items():
+        assert set(schema.get("properties", {})) == set(schema.get("required", [])), name
