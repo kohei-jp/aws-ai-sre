@@ -19,6 +19,7 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
+*.whl
 
 # Node / Next.js
 node_modules/
