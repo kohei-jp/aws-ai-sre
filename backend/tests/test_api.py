@@ -1,5 +1,6 @@
 """docs/04-api.md の受け入れ条件を確かめる。"""
 
+from collections.abc import Iterator
 from typing import Any
 
 import httpx
@@ -11,6 +12,7 @@ from app.main import app, create_app, handler
 from app.models import Incident, IncidentStatus, IncidentSummary
 from app.repositories import IncidentPage, IncidentRepository
 from app.repositories.mock import MockIncidentRepository, load_mock_incidents
+from tests.dynamodb import fill, incidents_table
 from tests.factories import incident_data
 
 ORIGIN = "http://localhost:3000"
@@ -38,9 +40,13 @@ def make_client(repository: IncidentRepository, **settings: Any) -> TestClient:
     return TestClient(create_app(Settings(**settings), repository))
 
 
-@pytest.fixture
-def client() -> TestClient:
-    return make_client(MockIncidentRepository(load_mock_incidents()))
+@pytest.fixture(params=["mock", "dynamodb"])
+def client(request: pytest.FixtureRequest) -> Iterator[TestClient]:
+    if request.param == "mock":
+        yield make_client(MockIncidentRepository(load_mock_incidents()))
+        return
+    with incidents_table() as table:
+        yield make_client(fill(table, load_mock_incidents()))
 
 
 @pytest.fixture
