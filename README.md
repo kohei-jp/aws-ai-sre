@@ -149,7 +149,7 @@ API Gateway / Lambda (API) → Web UI (Next.js)
 │   └── concept/   # プロダクト構想 (原本 HTML)
 ├── backend/       # Python (FastAPI / Lambda)
 ├── frontend/      # Next.js
-└── infra/         # AWS SAM テンプレート             ※Step 2 で追加
+└── infra/         # AWS SAM テンプレート (Step 2 で追加)、ローカル用の AWS Emulator
 ```
 
 ## 必要なツール
@@ -161,6 +161,7 @@ API Gateway / Lambda (API) → Web UI (Next.js)
 | [uv](https://docs.astral.sh/uv/) | 最新 | Python のパッケージ管理 |
 | AWS SAM CLI | 最新 | Step 2 以降のデプロイ |
 | AWS CLI | v2 | Step 2 以降 |
+| Docker | 最新 | DynamoDB を使うローカルの動作確認 (任意) |
 
 ## セットアップとローカル起動
 
@@ -186,6 +187,21 @@ cp .env.example .env.local
 npm install
 npm run dev
 ```
+
+### DynamoDB を使って動かす
+
+AWS にデプロイせずに、DynamoDB への保存と読み取りを確かめられます。AWS 公式の [AWS Emulator](https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html) を Docker で動かします。AWS アカウントは不要で、費用もかかりません。
+
+```bash
+make dev-emulator    # エミュレーターを起動し、疑似 Incident を入れてから、backend と frontend を起動
+make emulator-down   # エミュレーターを止める (データも消える)
+```
+
+- 初回は、約 300MB のダウンロードとイメージの作成に数分かかります。
+- Ctrl+C で止まるのは backend と frontend だけです。エミュレーターは `make emulator-down` で止めます。
+- 手元の AWS の認証情報は使いません。実際の AWS には接続しません。
+- エミュレーターは、証明書と仮の認証情報を `~/.aws/emulator/` に作ります。
+- エミュレーターを新しい版にするときは、`docker compose -f infra/emulator/compose.yaml build --pull --no-cache` を実行します。
 
 ### 主な環境変数 (backend)
 

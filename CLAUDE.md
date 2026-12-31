@@ -55,6 +55,7 @@ backend・frontend・設計書に固有のルールは `.claude/rules/` にあ�
 | API の型を生成し直す (`backend/app/models.py` を変えたとき) | `make types` |
 | backend のテストを 1 ファイルだけ実行 | `cd backend && uv run pytest tests/<ファイル名>` |
 | ローカル起動 | `make dev` (backend は 8000 番、frontend は 3000 番) |
+| DynamoDB を使ったローカル起動 (Docker が必要) | `make dev-emulator`、止めるときは `make emulator-down` |
 
 ## 作業完了の定義
 

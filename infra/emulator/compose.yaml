@@ -1,0 +1,24 @@
+# ローカルの動作確認に使う AWS Emulator (D-40)。`make dev-emulator` から起動する。
+name: aisre-emulator
+
+services:
+  emulator:
+    build: .
+    # Linux では、作られるファイルを自分の所有にするために Makefile から渡す。
+    user: "${EMULATOR_USER:-1000}"
+    environment:
+      # 認証情報と証明書のパスを、コンテナの中と外で同じにする。
+      HOME: "${HOME}"
+      EMULATOR_TELEMETRY: "off"
+    ports:
+      # 自分の PC からだけ接続できるようにする。
+      - "127.0.0.1:9297:9297"
+    volumes:
+      - "${HOME}/.aws/emulator:${HOME}/.aws/emulator"
+    mem_limit: 2g
+    memswap_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --cacert \"$$HOME/.aws/emulator/9297/ca.pem\" https://127.0.0.1:9297/__admin/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30

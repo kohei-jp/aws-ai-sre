@@ -138,7 +138,7 @@ aws-ai-sre/
   docs/            # 設計書 (concept/ に構想の原本)
   frontend/        # Next.js (TypeScript)
   backend/         # Python (FastAPI / Lambda)
-  infra/           # AWS SAM テンプレート
+  infra/           # AWS SAM テンプレート、ローカル用の AWS Emulator
 ```
 
 ## 受け入れ条件
