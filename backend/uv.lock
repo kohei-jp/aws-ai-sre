@@ -87,11 +87,12 @@ dependencies = [
     { name = "mangum" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
+    { name = "python-ulid" },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "boto3-stubs", extra = ["dynamodb"] },
+    { name = "boto3-stubs", extra = ["cloudwatch", "dynamodb"] },
     { name = "httpx" },
     { name = "moto", extra = ["dynamodb"] },
     { name = "mypy" },
@@ -107,13 +108,14 @@ requires-dist = [
     { name = "mangum", specifier = ">=0.19" },
     { name = "pydantic", specifier = ">=2.10,<3" },
     { name = "pydantic-settings", specifier = ">=2.7,<3" },
+    { name = "python-ulid", specifier = ">=4.2.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "boto3-stubs", extras = ["dynamodb"], specifier = ">=1.40" },
+    { name = "boto3-stubs", extras = ["cloudwatch", "dynamodb"], specifier = ">=1.40" },
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "moto", extras = ["dynamodb"], specifier = ">=5.1" },
+    { name = "moto", extras = ["cloudwatch", "dynamodb"], specifier = ">=5.1" },
     { name = "mypy", specifier = ">=1.14" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.9" },
@@ -148,6 +150,9 @@ wheels = [
 ]
 
 [package.optional-dependencies]
+cloudwatch = [
+    { name = "mypy-boto3-cloudwatch" },
+]
 dynamodb = [
     { name = "mypy-boto3-dynamodb" },
 ]
@@ -535,6 +540,15 @@ wheels = [
 ]
 
 [[package]]
+name = "mypy-boto3-cloudwatch"
+version = "1.45.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/cf/31/7a730ba986622fcf1dce7148ecf07d717f418c25c517a5236a6058c2bc85/mypy_boto3_cloudwatch-1.45.0.tar.gz", hash = "sha256:0ca2ecf921034c8d0d98d668cc5f099773843ddb18b95f8fdbb06cbcb81655fe", size = 42745, upload-time = "2026-12-14T22:02:09.452Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5b/47/59aac2a2901d6ebb01ede1accc88a38873197512bf8838433f367e3bfd92/mypy_boto3_cloudwatch-1.45.0-py3-none-any.whl", hash = "sha256:76ac379263321736026b22ecf29559ff6b015eaa43c3785b4b8509a3f9d52b3c", size = 52551, upload-time = "2026-12-14T22:02:06.539Z" },
+]
+
+[[package]]
 name = "mypy-boto3-dynamodb"
 version = "1.45.0"
 source = { registry = "https://pypi.org/simple" }
@@ -712,6 +726,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/82/6c/4ad2b1fd498588b670e69dede1e18e9e12674789105b7bf0e373abbd06f2/python_dotenv-1.2.5.tar.gz", hash = "sha256:1167a9181eac99aaee333b23145ef2c9c4f616bb079738aa7f4ccd2bbcaac245", size = 73214, upload-time = "2026-12-26T03:55:13.294Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d8/a4/fcf237989bf55cbec89815d0520bc804748ff216537b905b8bc1efa902b6/python_dotenv-1.2.5-py3-none-any.whl", hash = "sha256:073c49d7fb901a4825ab4a42bb8c4b18e1a13b7b920344888a6f40dc1f9ae300", size = 25450, upload-time = "2026-12-26T03:55:11.797Z" },
+]
+
+[[package]]
+name = "python-ulid"
+version = "4.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/5a/ccca42a406a2b71cb359371c2692a326511b870c6b09ce12b6ee58c143a8/python_ulid-4.2.0.tar.gz", hash = "sha256:b935122d37ccb12afc45314019a0c0a59dba46a9e7ac722764c9be2540378c58", size = 126331, upload-time = "2026-11-17T12:14:09.878Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a1/ca/f205496fe60dc8fe0981eecb53b06079f4a229bcc150d8a233d81e8b378e/python_ulid-4.2.0-py3-none-any.whl", hash = "sha256:3411984a53c5f80d75784153b9ea0f116bd2b719423104ca9e948d08c3abcaaf", size = 18047, upload-time = "2026-11-17T12:14:08.515Z" },
 ]
 
 [[package]]
