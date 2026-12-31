@@ -51,7 +51,7 @@ erDiagram
 | `title` | string | ○ | 例: `ALB 5xx 増加 (shop-prod-alb)` |
 | `status` | IncidentStatus | ○ | Incident の対応状況 (下記) |
 | `severity` | Severity | ○ | `critical` / `high` / `medium` / `low` |
-| `scenario` | Scenario | ○ | 現在は `alb_5xx_increase` のみ |
+| `scenario` | Scenario | ○ | `alb_5xx_increase` / `other` (分析の対象外) |
 | `account_id` | string | ○ | 対象の AWS アカウント ID |
 | `region` | string | ○ | 対象のリージョン |
 | `dedup_key` | string | ○ | 重複排除のキー。現在はアラームの ARN |
@@ -83,14 +83,14 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 | `resolved` | 解決済み | 人 |
 
 - アラームの復旧 (OK) は `trigger.recovered_at` に記録するだけとし、状態は自動で変えない。
-- Step 1 では状態を変える操作はない。モックデータで各状態を用意する。
+- 状態を変える操作は Step 2 で追加する ([04. API](04-api.md#patch-apiv1incidentsincident_id))。3 つの状態の間は、どの向きにも変えられる。
+- `resolved` にすると `resolved_at` に時刻を入れる。`resolved` から別の状態に変えると null に戻す。
 
 ### 重複排除
 
-- 同じ `dedup_key` で `status` が `open` の Incident があれば、新しい Incident は作らない。
-- 代わりに、既存の Incident の `timeline` に出来事を追記する。
-- 復旧した後の再発を新しい Incident にする条件は、Step 2 の `06-infrastructure.md` で決める。
-- 取込の実装は Step 2 で行う。Step 1 ではフィールドだけを持つ。
+- 同じ `dedup_key` で `status` が `open` の Incident があれば、新しく作らず `timeline` に追記する。
+- ただし、復旧から 60 分を超えた再発は、新しい Incident にする。
+- 詳しい条件は [06. インフラ・IAM](06-infrastructure.md#重複と再発) に従う。
 
 ## AlarmTrigger
 
@@ -101,12 +101,14 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 | `alarm_type` | AlarmType | ○ | アラームの種類 (下記) |
 | `namespace` | string \| null | | 例: `AWS/ApplicationELB` |
 | `metric_name` | string \| null | | 例: `HTTPCode_Target_5XX_Count` |
-| `expression` | string \| null | | 計算式、または複合アラームの条件式 |
+| `expression` | string \| null | | 計算式、複合アラームの条件式、ログの検索式のいずれか |
 | `threshold` | number \| null | | しきい値 |
-| `comparison` | string \| null | | 例: `GreaterThanThreshold` |
-| `state_changed_at` | datetime | ○ | ALARM になった時刻 |
-| `reason` | string | ○ | アラームの状態変化の理由 (stateReason) |
-| `recovered_at` | datetime \| null | | OK に戻った時刻。未復旧なら null |
+| `comparison` | string \| null | | 例: `GreaterThanThreshold`。アラームの設定を読めなければ `unknown` |
+| `state_changed_at` | datetime | ○ | 最初に ALARM になった時刻 |
+| `reason` | string | ○ | 最初に ALARM になった理由 (stateReason) |
+| `recovered_at` | datetime \| null | | OK に戻った時刻。未復旧なら null。再発したら null に戻す |
+| `fired_count` | integer | ○ | この Incident で ALARM になった回数。1 以上 |
+| `last_fired_at` | datetime | ○ | 最後に ALARM になった時刻。`state_changed_at` 以降 |
 
 ### AlarmType
 
@@ -118,6 +120,7 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 | `metric_math` | 計算式の結果を監視する。例は 5xx 率 | null | 必須 | 必須 | 必須 |
 | `anomaly_detection` | 普段の範囲から外れたことを検知する | null | 必須 | null | 必須 |
 | `composite` | 複数のアラームを組み合わせる | null | 必須 | null | null |
+| `log` | ログの検索結果を監視する | null | 必須 | 必須 | 必須 |
 
 この組み合わせに反するデータは検証エラーにする。
 
@@ -161,7 +164,11 @@ Incident の出来事を時系列で記録する。人の操作の記録 (監査
 | `kind` | TimelineKind | ○ | 下記 |
 | `summary` | string | ○ | 出来事の説明 |
 | `actor` | string | ○ | `system` / `ai` / `user` |
+| `actor_id` | string \| null | | 操作した人の識別子。`actor` が `user` のときだけ持つ |
 | `evidence_ids` | string[] | ○ | 関連する証拠。空でもよい |
+
+- `actor_id` には、認証の仕組みが発行する ID を入れる。メールアドレスや氏名は入れない。
+- 認証のないローカルでは、`actor_id` は null とする。
 
 TimelineKind の値:
 
@@ -217,7 +224,7 @@ TimelineKind の値:
 | `state` | map (string → string) | 値は表示用の文字列にそろえる |
 
 - ログ行とデータポイントは、画面に必要な抜粋だけを持つ。
-- 大きな生データの置き場所は、Step 2 の `06-infrastructure.md` で決める。
+- 大きな生データは S3 に置く ([06. インフラ・IAM](06-infrastructure.md#大きなデータ))。
 
 ## Analysis (AI 分析)
 
@@ -245,6 +252,7 @@ AnalysisStatus の値:
 | `running` | 証拠の収集または分析の途中 |
 | `succeeded` | 分析が終わった |
 | `failed` | 分析が失敗した。`error` に理由を入れる |
+| `not_supported` | 分析の対象外。`scenario` が `other` のとき |
 
 Conclusion の値:
 
@@ -336,6 +344,7 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 | `running` | null | 空 | null |
 | `succeeded` | 必須 | `conclusion` による (下記) | null |
 | `failed` | null | 空 | 必須 |
+| `not_supported` | null | 空 | null |
 
 `succeeded` のときの `cause_candidates` は、`conclusion` によって決まる。
 
@@ -344,9 +353,11 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 
 `investigation_window.end` は、`analysis.status` によって次のように決まる。
 
-- `pending`: null
+- `pending` / `not_supported`: null
 - `running` / `failed`: 証拠の収集を終えていれば値を持つ。終えていなければ null
 - `succeeded`: 必須
+
+`not_supported` になるのは `scenario` が `other` のときだけとする。逆に、`other` なら必ず `not_supported` とする。
 
 この組み合わせに反するデータは検証エラーにする。
 
@@ -361,6 +372,8 @@ ID の重複も検証エラーにする。対象は証拠・原因候補・推�
 | `conclusion` | `analysis.conclusion`。分析が成功していなければ null |
 | `top_cause` | `ruled_out` 以外で、並び順が先頭の原因候補のタイトル。なければ null |
 | `top_cause_likelihood` | その原因候補の `likelihood`。なければ null |
+| `recovered_at`, `fired_count`, `last_fired_at` | `trigger` と同じ |
+| `confirmed_root_cause` | `feedback.confirmed_root_cause`。なければ null |
 | `detected_at`, `updated_at` | Incident と同じ |
 
 ## モックデータ (Step 1)
@@ -389,8 +402,11 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 - [ ] [テスト] 原因候補の `evidence_ids` が空だと、検証エラーになる
 - [ ] [テスト] `confidence` が 0.0〜1.0 の範囲外だと、検証エラーになる
 - [ ] [テスト] 「状態の組み合わせ」に反するデータは、検証エラーになる
-- [ ] [テスト] 4 種類の `alarm_type` のデータが、それぞれ検証を通る
+- [ ] [テスト] 5 種類の `alarm_type` のデータが、それぞれ検証を通る
 - [ ] [テスト] `alarm_type` の表の組み合わせに反するデータは、検証エラーになる
+- [ ] [テスト] `fired_count` が 0 のデータと、`last_fired_at` が `state_changed_at` より前のデータは、検証エラーになる
+- [ ] [テスト] `actor` が `user` 以外で `actor_id` を持つデータは、検証エラーになる
+- [ ] [テスト] `scenario` の `other` と `analysis.status` の `not_supported` は、一方だけだと検証エラーになる
 - [ ] [テスト] 未知のフィールドを含むデータは、検証エラーになる
 - [ ] [テスト] タイムゾーンのない日時は、検証エラーになる
 - [ ] [テスト] `identified` なのに `ruled_out` 以外の原因候補がないと、検証エラーになる
@@ -400,5 +416,6 @@ Step 1 では、ALB 5xx 増加のモックデータを 4 件用意する。画�
 - [ ] [テスト] `top_cause_likelihood` が、`top_cause` と同じ原因候補の `likelihood` になる
 - [ ] [テスト] `ruled_out` 以外の原因候補がなければ、`top_cause` と `top_cause_likelihood` が null になる
 - [ ] [テスト] `IncidentSummary` の `conclusion` が、`analysis.conclusion` と一致する
+- [ ] [テスト] `IncidentSummary` の `recovered_at`、`fired_count`、`last_fired_at`、`confirmed_root_cause` が、元の Incident と一致する
 - [ ] [テスト] `display_id` が `INC-YYYYMMDD-XXXX` の形式で、`detected_at` の JST の日付と `id` の末尾 4 文字に一致する
 - [ ] [静的チェック] モックデータに、ダミー以外の AWS アカウント ID が含まれていない

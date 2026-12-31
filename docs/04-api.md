@@ -7,7 +7,7 @@
 1. **パスにバージョンを含める。** 業務データの API は `/api/v1` の下に置く。
 2. **一覧は最初からページングできる形で返す。** 後から形を変えると、画面も作り直しになるためである。
 3. **エラーは機械が判別できるコードを返す。** 画面はメッセージの文字列で分岐しない。
-4. **Step 1 は読み取り専用とする。** メソッドは GET だけを使う。
+4. **更新は Incident の状態の変更だけとする。** Step 1 は GET だけで、Step 2 で PATCH を 1 つ追加する。
 
 ## 共通のルール
 
@@ -38,16 +38,21 @@ Step 1 で作るもの:
 | GET | `/api/v1/incidents` | Incident の一覧 (要約) |
 | GET | `/api/v1/incidents/{incident_id}` | Incident の詳細 |
 
+Step 2 で作るもの:
+
+| メソッド | パス | 説明 |
+|---|---|---|
+| PATCH | `/api/v1/incidents/{incident_id}` | Incident の状態の変更 |
+
 後の Step で作る予定のもの:
 
 | 操作 | 時期 |
 |---|---|
 | AI 分析の出力の JSON Schema を取得する | Step 3 |
 | 再分析を依頼する | Step 3 |
-| Incident の状態を変更する | Step 2 (Q-2 の認証を決めた後) |
 | 原因候補の判定 (Feedback) を登録する | 未定 (Q-2 の認証を決めた後) |
 
-予定の API は、作る Step の前に本書へ仕様を追記する。更新の API では、`version` による競合の検出も定める。
+予定の API は、作る Step の前に本書へ仕様を追記する。
 
 ## GET /health
 
@@ -132,6 +137,32 @@ Incident の詳細を返す。画面の詳細表示に必要な情報を、こ�
 - 分析が `pending` / `running` / `failed` の Incident も `200` を返す。分析の失敗は `analysis.error` で表す。
 - 該当する Incident がなければ `404` を返す。ID の形式が ULID でない場合も同じ扱いとする。
 
+## PATCH /api/v1/incidents/{incident_id}
+
+Incident の状態を変える。閉じ忘れた Incident に、後の障害が追記されるのを防ぐ (D-25)。
+
+リクエスト:
+
+```json
+{ "status": "resolved", "version": 3 }
+```
+
+| フィールド | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `status` | IncidentStatus | ○ | 変更後の状態。3 つの状態の間は、どの向きにも変えられる |
+| `version` | integer | ○ | 画面が表示している Incident の `version` |
+
+レスポンス `200` は、変更後の [Incident](03-data-model.md#incident) を返す。
+
+- `version` を 1 増やし、`updated_at` を更新する。
+- `resolved_at` は [IncidentStatus](03-data-model.md#incidentstatus) の規則に従う。
+- `timeline` に `status_changed` を足す。`actor` は `user` とする。
+- 保存済みの `version` と違えば、`409` を返して何も変えない。画面は取得し直してから、もう一度操作してもらう。
+- 今と同じ状態を指定したら、`version` を確かめずに今の Incident をそのまま返す。二重に押しても、記録が増えないようにするためである。
+- 未知のフィールドを含むリクエストは、`422` とする。
+
+モックでも同じ動きにする。変更はメモリにだけ持ち、再起動すると元に戻る。
+
 ## エラー
 
 アプリ (FastAPI) が返すエラーは、すべて次の形にそろえる。
@@ -157,12 +188,13 @@ Incident の詳細を返す。画面の詳細表示に必要な情報を、こ�
 | `404` | `incident_not_found` | 該当する Incident がない |
 | `404` | `not_found` | 存在しないパスを呼んだ |
 | `405` | `method_not_allowed` | 対応していないメソッドを使った |
-| `422` | `invalid_request` | クエリパラメータの値が不正。`next_token` が読み取れない場合と、取得時と違う `status` で使った場合も含む |
+| `409` | `version_conflict` | 取得した後に、別の更新があった |
+| `422` | `invalid_request` | クエリパラメータかリクエスト本文の値が不正。`next_token` が読み取れない場合と、取得時と違う `status` で使った場合も含む |
 | `500` | `internal_error` | 想定外のエラー |
 
 - FastAPI 標準のエラー形式 (`{"detail": ...}`) は返さない。
 - `500` の `message` は固定の文にする。例外の内容はログにだけ出す。
-- API Gateway が直接返すエラーは、この形にならない。例はタイムアウトや流量制限である。画面は、`code` を読めないエラーを `internal_error` と同じ扱いにする。
+- API Gateway が直接返すエラーは、この形にならない。例は認証の失敗、タイムアウト、流量制限である。画面は、`code` を読めないエラーを `internal_error` と同じ扱いにする。
 - OpenAPI にも、このエラー形式を載せる。画面のエラーの型も OpenAPI から生成するためである。
 
 ## CORS
@@ -171,17 +203,22 @@ CORS は、別のオリジンの画面から API を呼ぶことを許可する�
 
 - 許可するオリジンは `AISRE_CORS_ORIGINS` で指定する。複数ある場合はカンマで区切る。
 - 既定値は `http://localhost:3000` とする。
-- 許可するメソッドは GET だけとする。
+- 許可するメソッドは GET と PATCH とする。PATCH は Step 2 で加える。
+- 許可するヘッダーは `Authorization` と `Content-Type` とする。
 - エラーのレスポンスにも CORS ヘッダーを付ける。ヘッダーがないと、画面が `code` を読めないためである。
 - FastAPI の標準の動作では、想定外の例外による `500` に CORS ヘッダーが付かない。実装で付くようにする。
 
-AWS での CORS の設定場所は、Step 2 の `06-infrastructure.md` で決める。
+AWS では、CORS を API Gateway に設定する ([06. インフラ・IAM](06-infrastructure.md#api-の公開))。
 
 ## 認証
 
-Step 1 は認証なしとする。API はローカルでだけ動かす。
+ローカルでは認証なしとする。
 
-認証の方式 (Q-2) が決まるまで、API を AWS にデプロイしない。方式を決めたら、`401` と `403` の `code` を本書に追加する。
+AWS では、API Gateway がトークンを確かめる ([06. インフラ・IAM](06-infrastructure.md#認証))。方式 (Q-2) が決まるまで、API を AWS にデプロイしない。
+
+- 画面は、`Authorization: Bearer <アクセストークン>` を付けて呼ぶ。
+- トークンがない場合や期限切れの場合は `401`、スコープが足りない場合は `403` になる。
+- どちらも API Gateway が返すため、`code` は付かない。画面は HTTP ステータスで見分ける。
 
 ## 受け入れ条件
 
@@ -208,6 +245,17 @@ Step 1 は認証なしとする。API はローカルでだけ動かす。
 - [ ] [テスト] 分析が `failed` の Incident も `200` で返る
 - [ ] [テスト] 存在しない ID と、ULID でない ID は、`404` と `incident_not_found` になる
 
+状態の変更:
+
+- [ ] [テスト] 状態を変えると、変更後の Incident が返り、`version` が 1 増える
+- [ ] [テスト] `resolved` にすると `resolved_at` が入り、別の状態に戻すと null になる
+- [ ] [テスト] `timeline` に `status_changed` が 1 件足される
+- [ ] [テスト] API Gateway が渡す利用者の ID が `actor_id` に入り、ローカルでは null になる
+- [ ] [テスト] `version` が違うと、`409` と `version_conflict` になり、データが変わらない
+- [ ] [テスト] 今と同じ状態を指定すると、`200` で返り、`version` と `timeline` が変わらない
+- [ ] [テスト] 存在しない ID は、`404` と `incident_not_found` になる
+- [ ] [テスト] 定義外の状態、`version` の省略、未知のフィールドは、`422` と `invalid_request` になる
+
 エラー:
 
 - [ ] [テスト] `status` が定義外の値だと、`422` と `invalid_request` になる
@@ -224,4 +272,4 @@ Step 1 は認証なしとする。API はローカルでだけ動かす。
 - [ ] [テスト] 許可したオリジンには、`200` と `500` のどちらでも CORS ヘッダーが付く
 - [ ] [テスト] 許可していないオリジンには、CORS ヘッダーが付かない
 - [ ] [テスト] OpenAPI のエラーの型が、本書のエラー形式になっている
-- [ ] [テスト] OpenAPI に定義されたメソッドが GET だけである (Step 1)
+- [ ] [テスト] OpenAPI に定義されたメソッドが、GET と、状態を変える PATCH だけである

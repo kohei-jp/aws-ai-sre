@@ -2,7 +2,7 @@
 
 ## 全体構成 (MVP 完成形: Step 3)
 
-AWS リソースの詳細と IAM は Step 2 着手前に `06-infrastructure.md` で定める。
+AWS リソースの詳細と IAM は [06. インフラ・IAM](06-infrastructure.md) で定める。
 
 ```mermaid
 flowchart LR
@@ -52,8 +52,8 @@ flowchart LR
 
 - SAM で API Lambda / ingest Lambda / DynamoDB / EventBridge ルールをデプロイ。
 - `AISRE_DATA_SOURCE=dynamodb` で API のデータソースを切り替える。
-- ingest は Alarm イベントから Incident を作成する。初期値は `status=open`、`analysis.status=pending` とする。
-- 同じアラームの対応中の Incident があれば、新しく作らず `timeline` に追記する ([03. データモデル](03-data-model.md#重複排除))。
+- ingest は Alarm イベントから Incident を作成する。初期値は `status=open` とする。`analysis.status` は、ALB 5xx なら `pending`、それ以外は `not_supported` とする。
+- 同じアラームの対応中の Incident があれば、`timeline` に追記する。条件は [06. インフラ・IAM](06-infrastructure.md#重複と再発) に従う。
 - Step 2 の ingest は、証拠の収集と分析を行わない。
 
 #### メール通知
@@ -62,7 +62,7 @@ flowchart LR
 - SNS のトピックは SAM で作る。送信先のメールアドレスは SAM パラメータで渡し、リポジトリに書かない。
 - 監視対象のアラームに SNS を設定する作業は、人が行う。本システムは既存のアラームを変更しない。
 - メールの本文は SNS の標準の形式とする。分析の結果は載せない。
-- 通知するタイミングは、Step 2 の `06-infrastructure.md` で決める。
+- 発火と復旧の両方で通知する ([06. インフラ・IAM](06-infrastructure.md#メール通知))。
 
 ### Step 3: 証拠収集 + AI 分析
 
@@ -78,6 +78,7 @@ backend/app/
   errors.py          # API のエラー形式と、例外からの変換
   models.py          # データモデル (Pydantic) ※唯一の正
   repositories/      # IncidentRepository (Protocol) と実装 (mock / dynamodb)
+  ingest/            # Step 2: アラームのイベントから Incident を作る Lambda
   collectors/        # Step 3: シナリオ別の証拠収集 (CloudWatch, CloudTrail, ELBv2 ...)
   analysis/          # Step 3: Analyzer (Protocol)、Bedrock 実装、出力スキーマ
   data/              # モックデータ
@@ -119,6 +120,8 @@ frontend/src/
 | `AISRE_CORS_ORIGINS` | 1 | 許可するフロントエンドのオリジン |
 | `NEXT_PUBLIC_API_BASE_URL` (frontend) | 1 | API のベース URL (ビルド時に埋め込まれるため秘密値は入れない) |
 | `AISRE_INCIDENTS_TABLE_NAME` | 2 | DynamoDB テーブル名 |
+| `NEXT_PUBLIC_COGNITO_DOMAIN` (frontend) | 2 | ログイン画面の URL。空ならログインを求めない |
+| `NEXT_PUBLIC_COGNITO_CLIENT_ID` (frontend) | 2 | Cognito のアプリクライアント ID |
 | `AISRE_BEDROCK_MODEL_ID` | 3 | Bedrock のモデル ID |
 | `AISRE_BEDROCK_REGION` | 3 | Bedrock のリージョン |
 
