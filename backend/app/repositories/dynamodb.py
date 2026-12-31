@@ -2,9 +2,8 @@
 
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
-from boto3.dynamodb.conditions import Attr, ConditionBase, Key
 from botocore.exceptions import ClientError
 from pydantic import TypeAdapter, ValidationError
 
@@ -13,7 +12,8 @@ from app.repositories.base import IncidentPage
 from app.repositories.paging import Position
 
 if TYPE_CHECKING:
-    from mypy_boto3_dynamodb.service_resource import Table
+    from mypy_boto3_dynamodb.client import DynamoDBClient
+    from mypy_boto3_dynamodb.type_defs import AttributeValueTypeDef
 
 _MAX_BODY_BYTES = 350 * 1024
 _RETENTION = timedelta(days=365)
@@ -40,8 +40,16 @@ def _list_sk(detected_at: datetime, incident_id: str) -> str:
 
 
 class DynamoDbIncidentRepository:
-    def __init__(self, table: "Table", now: Callable[[], datetime] = _utc_now) -> None:
-        self._table = table
+    """FastAPI は複数のスレッドから呼ぶ。そのため、boto3 の resource ではなく client を使う。
+
+    resource はスレッドの間で共有できない。
+    """
+
+    def __init__(
+        self, client: "DynamoDBClient", table_name: str, now: Callable[[], datetime] = _utc_now
+    ) -> None:
+        self._client = client
+        self._table_name = table_name
         self._now = now
 
     def list_incidents(
@@ -51,23 +59,29 @@ class DynamoDbIncidentRepository:
         limit: int = 20,
         next_token: str | None = None,
     ) -> IncidentPage:
-        condition: ConditionBase
         if status is None:
-            index, condition = "by_detected_at", Key("list_pk").eq(_LIST_PK)
+            index, key, value = "by_detected_at", "list_pk", _LIST_PK
         else:
-            index, condition = "by_status", Key("status").eq(status.value)
+            index, key, value = "by_status", "status", status.value
+        condition = "#key = :value"
+        values: dict[str, AttributeValueTypeDef] = {":value": {"S": value}}
         if next_token is not None:
             last = Position.decode(next_token, status=status)
-            condition &= Key("list_sk").lt(_list_sk(last.detected_at, last.id))
+            condition += " AND list_sk < :last"
+            values[":last"] = {"S": _list_sk(last.detected_at, last.id)}
         # 1 件多く読み、続きがあるかを確かめる。
-        response = self._table.query(
+        response = self._client.query(
+            TableName=self._table_name,
             IndexName=index,
             KeyConditionExpression=condition,
+            # status は DynamoDB の予約語なので、別名で書く。
+            ExpressionAttributeNames={"#key": key},
+            ExpressionAttributeValues=values,
             ScanIndexForward=False,
             Limit=limit + 1,
         )
         found = [
-            IncidentSummary.model_validate_json(str(item["summary"])) for item in response["Items"]
+            IncidentSummary.model_validate_json(item["summary"]["S"]) for item in response["Items"]
         ]
         items = found[:limit]
         # 1 回に読める量 (1MB) を超えると、件数が足りなくても続きが残る。
@@ -84,13 +98,15 @@ class DynamoDbIncidentRepository:
         except ValidationError:
             return None
         # 更新の直後に読んでも、古い version を返さないようにする。
-        response = self._table.get_item(Key={"pk": _pk(incident_id)}, ConsistentRead=True)
+        response = self._client.get_item(
+            TableName=self._table_name, Key={"pk": {"S": _pk(incident_id)}}, ConsistentRead=True
+        )
         item = response.get("Item")
-        return Incident.model_validate_json(str(item["body"])) if item else None
+        return Incident.model_validate_json(item["body"]["S"]) if item else None
 
     def create_incident(self, incident: Incident) -> None:
         """同じ id がすでにあれば VersionConflictError を送出する。"""
-        self._put(incident, Attr("pk").not_exists())
+        self._put(incident, expected_version=None)
 
     def update_incident(self, incident: Incident) -> Incident:
         """version には、読んだときの値を入れて渡す。1 増やして保存し、保存した内容を返す。
@@ -98,18 +114,32 @@ class DynamoDbIncidentRepository:
         保存済みの version と違えば、何も書かずに VersionConflictError を送出する。
         """
         updated = incident.model_copy(update={"version": incident.version + 1})
-        self._put(updated, Attr("version").eq(incident.version))
+        self._put(updated, expected_version=incident.version)
         return updated
 
-    def _put(self, incident: Incident, condition: ConditionBase) -> None:
+    def _put(self, incident: Incident, *, expected_version: int | None) -> None:
+        """expected_version が None なら、まだ保存されていない場合だけ書き込む。"""
+        item = self._to_item(incident)
         try:
-            self._table.put_item(Item=self._to_item(incident), ConditionExpression=condition)
+            if expected_version is None:
+                self._client.put_item(
+                    TableName=self._table_name,
+                    Item=item,
+                    ConditionExpression="attribute_not_exists(pk)",
+                )
+            else:
+                self._client.put_item(
+                    TableName=self._table_name,
+                    Item=item,
+                    ConditionExpression="version = :expected",
+                    ExpressionAttributeValues={":expected": {"N": str(expected_version)}},
+                )
         except ClientError as error:
             if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
                 raise VersionConflictError(incident.id) from error
             raise
 
-    def _to_item(self, incident: Incident) -> dict[str, Any]:
+    def _to_item(self, incident: Incident) -> "dict[str, AttributeValueTypeDef]":
         body = incident.model_dump_json()
         # model_copy は検証しないため、書き込む内容をここで検証する。
         Incident.model_validate_json(body)
@@ -117,14 +147,14 @@ class DynamoDbIncidentRepository:
         if size > _MAX_BODY_BYTES:
             raise IncidentTooLargeError(f"body is {size} bytes, the limit is {_MAX_BODY_BYTES}")
         return {
-            "pk": _pk(incident.id),
-            "body": body,
-            "summary": IncidentSummary.from_incident(incident).model_dump_json(),
-            "version": incident.version,
-            "status": incident.status.value,
-            "list_pk": _LIST_PK,
-            "list_sk": _list_sk(incident.detected_at, incident.id),
-            "expires_at": int((self._now() + _RETENTION).timestamp()),
+            "pk": {"S": _pk(incident.id)},
+            "body": {"S": body},
+            "summary": {"S": IncidentSummary.from_incident(incident).model_dump_json()},
+            "version": {"N": str(incident.version)},
+            "status": {"S": incident.status.value},
+            "list_pk": {"S": _LIST_PK},
+            "list_sk": {"S": _list_sk(incident.detected_at, incident.id)},
+            "expires_at": {"N": str(int((self._now() + _RETENTION).timestamp()))},
         }
 
 

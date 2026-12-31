@@ -30,7 +30,8 @@ class Position(BaseModel):
             position = cls.model_validate_json(
                 base64.b64decode(token, altchars=b"-_", validate=True)
             )
-        except ValueError as error:
+        # 9999 年末や 1 年の始めの時刻は、UTC に直すと datetime の範囲を超える。
+        except (ValueError, OverflowError) as error:
             raise InvalidNextTokenError("next_token is not readable") from error
         if position.status != status:
             raise InvalidNextTokenError("next_token was issued for another status")

@@ -16,5 +16,5 @@ def create_repository(settings: Settings) -> IncidentRepository:
     if not settings.incidents_table_name:
         raise ValueError("AISRE_INCIDENTS_TABLE_NAME is required when the data source is dynamodb")
     # boto3 は AWS_REGION を読まない。未設定なら None になり、プロファイルのリージョンを使う。
-    dynamodb = boto3.resource("dynamodb", region_name=os.environ.get("AWS_REGION"))
-    return DynamoDbIncidentRepository(dynamodb.Table(settings.incidents_table_name))
+    client = boto3.client("dynamodb", region_name=os.environ.get("AWS_REGION"))
+    return DynamoDbIncidentRepository(client, settings.incidents_table_name)
