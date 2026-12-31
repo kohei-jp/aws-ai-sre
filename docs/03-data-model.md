@@ -201,6 +201,21 @@ TimelineKind の値:
 | `cloudtrail_event` | `event_name`, `event_source`, `event_id`, `user_identity`, `resources[]`, `request_parameters` |
 | `resource_state` | `resource` (AwsResource), `state` (キーと値) |
 
+追加のフィールドの型は次のとおり。表にないものは string とする。null を許すフィールド以外は必須とする。
+
+| フィールド | 型 | 説明 |
+|---|---|---|
+| `dimensions` | map (string → string) | 例: `{"LoadBalancer": "app/shop-prod-alb/0123456789abcdef"}` |
+| `unit` | string \| null | 単位がなければ null |
+| `datapoints` | `{timestamp: datetime, value: number}[]` | 空でもよい |
+| `query` | string \| null | クエリを使わずに取得したら null |
+| `lines` | `{timestamp: datetime, message: string}[]` | 空でもよい |
+| `user_identity` | string | 実行者の ARN または名前 |
+| `resources` | string[] | 対象リソースの ARN または名前。空でもよい |
+| `request_parameters` | JSON オブジェクト \| null | CloudTrail の記録のまま持つ。記録になければ null |
+| `resource` | AwsResource | 状態を調べたリソース |
+| `state` | map (string → string) | 値は表示用の文字列にそろえる |
+
 - ログ行とデータポイントは、画面に必要な抜粋だけを持つ。
 - 大きな生データの置き場所は、Step 2 の `06-infrastructure.md` で決める。
 

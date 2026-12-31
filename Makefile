@@ -1,13 +1,15 @@
-# Common development commands. Backend uses uv, frontend uses npm.
-# Targets become usable once backend/ and frontend/ are added in Step 1.
+# 開発でよく使うコマンド。backend は uv、frontend は npm を使う。
+# frontend/ を追加するまで、frontend の処理は飛ばす。
+
+HAS_FRONTEND := $(wildcard frontend/package.json)
 
 .PHONY: setup hooks dev backend-dev frontend-dev lint format typecheck test test-hooks check
 
 setup: hooks
 	cd backend && uv sync
-	cd frontend && npm install
+	$(if $(HAS_FRONTEND),cd frontend && npm install)
 
-# Enable the pre-commit check for public safety.
+# 公開してはいけない値を調べる pre-commit フックを有効にする。
 hooks:
 	git config core.hooksPath .githooks
 
@@ -22,15 +24,15 @@ frontend-dev:
 
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check .
-	cd frontend && npm run lint
+	$(if $(HAS_FRONTEND),cd frontend && npm run lint)
 
 format:
 	cd backend && uv run ruff check --fix . && uv run ruff format .
-	cd frontend && npm run format
+	$(if $(HAS_FRONTEND),cd frontend && npm run format)
 
 typecheck:
 	cd backend && uv run mypy app
-	cd frontend && npm run typecheck
+	$(if $(HAS_FRONTEND),cd frontend && npm run typecheck)
 
 test: test-hooks
 	cd backend && uv run pytest

@@ -5,7 +5,7 @@
 - 個人開発・学習用の MVP (AWS 1 アカウント / 東京リージョン / Read-only から開始)
 - プロダクト構想の原本: [docs/concept/product-concept-v1.2.html](docs/concept/product-concept-v1.2.html) (Draft 1.2)
 
-> 現在は **Step 1 (ローカル画面 + 疑似 Incident) の設計段階** です。設計書のレビュー後に実装します。
+> 現在は **Step 1 (ローカル画面 + 疑似 Incident) の実装中** です。
 
 ## 何を作るか
 
@@ -115,7 +115,7 @@ API Gateway / Lambda (API) → Web UI (Next.js)
 
 | Step | 内容 | 状態 |
 |---|---|---|
-| 1 | ローカル画面 + 疑似 Incident | 設計レビュー中 |
+| 1 | ローカル画面 + 疑似 Incident | 実装中 |
 | 2 | AWS イベント自動取込 + メール通知 | 未着手 |
 | 3 | 証拠収集 + AI 分析 | 未着手 |
 | 4 | 承認付き復旧機能 | MVP 対象外 |
