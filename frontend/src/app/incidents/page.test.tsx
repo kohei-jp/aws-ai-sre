@@ -55,6 +55,11 @@ describe("一覧の表示", () => {
     expect(shownIds()).toEqual([B, A, C].map((item) => item.display_id));
   });
 
+  it("タブ名に画面の名前を入れる", () => {
+    open();
+    expect(document.title).toBe("Incident 一覧 | AWS AI SRE");
+  });
+
   it("重大度、状態、番号とタイトル、検知時刻を表示する", async () => {
     open();
     await respond(0, [A]);
@@ -258,6 +263,15 @@ describe("取得の状態", () => {
     await respond(1, [B, A]);
     expect(screen.getByText("取得: 2026-12-14 09:46:00 JST")).toBeVisible();
     expect(shownIds()).toEqual([B.display_id, A.display_id]);
+  });
+
+  it("「更新」の取得中は「更新中」と表示し、押せないようにする", async () => {
+    open();
+    await respond(0, [A]);
+    await click("更新");
+    expect(screen.getByRole("button", { name: "更新中" })).toBeDisabled();
+    await respond(1, [A]);
+    expect(screen.getByRole("button", { name: "更新" })).toBeEnabled();
   });
 
   it("「更新」に失敗しても、表示中の一覧を残す", async () => {
