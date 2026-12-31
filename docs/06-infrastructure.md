@@ -14,16 +14,119 @@
 
 ## インフラ構成図
 
-![インフラ構成図。利用者は CloudFront、Cognito、API Gateway を使う。アラームは EventBridge と Lambda を経て DynamoDB に記録され、SNS がメールを送る](images/infrastructure.svg)
+Step 2 で作る構成は次のとおり。矢印は、要求やデータの流れる向きを示す。
 
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#ffffff"
+    primaryTextColor: "#1e293b"
+    primaryBorderColor: "#64748b"
+    lineColor: "#475569"
+    clusterBkg: "#f8fafc"
+    clusterBorder: "#cbd5e1"
+    titleColor: "#1e293b"
+    edgeLabelBackground: "#f8fafc"
+  flowchart:
+    curve: stepBefore
+    nodeSpacing: 40
+    rankSpacing: 60
+---
+flowchart LR
+  USER["利用者<br/>ブラウザ"]
+
+  subgraph WEB["画面と API"]
+    CF["CloudFront<br/>画面の配信"]
+    WEBS3["S3<br/>画面のファイル"]
+    COG["Cognito<br/>ログイン"]
+    GW["API Gateway<br/>トークンの検証"]
+    API["Lambda<br/>api"]
+  end
+
+  subgraph TARGET["監視対象 (既存)"]
+    APP["ALB など<br/>メトリクスを出力"]
+    ALARM["CloudWatch Alarm<br/>異常の検知"]
+  end
+
+  subgraph INGEST["アラームの取込"]
+    EB["EventBridge<br/>イベントの受信"]
+    ING["Lambda<br/>ingest"]
+    DLQ["SQS<br/>失敗したイベント"]
+  end
+
+  subgraph STORE["保存"]
+    DDB["DynamoDB<br/>Incident の保存"]
+  end
+
+  subgraph NOTIFY["通知"]
+    SYS["CloudWatch Alarm<br/>本システムの監視"]
+    SNS["SNS<br/>メール通知"]
+    BUDGET["AWS Budgets<br/>月額費用の監視"]
+  end
+
+  MAIL["利用者<br/>メール"]
+
+  USER -->|画面を開く| CF --> WEBS3
+  USER -->|ログイン| COG
+  USER -->|データの取得と更新| GW --> API --> DDB
+
+  APP --> ALARM -->|状態変化| EB --> ING --> DDB
+  ING -->|失敗| DLQ -->|滞留| SYS --> SNS --> MAIL
+  ALARM -->|発火・復旧| SNS
+  BUDGET --> MAIL
+
+  classDef person fill:#1e293b,stroke:#1e293b,color:#ffffff
+  class USER,MAIL person
+```
+
+- 利用者以外は、すべて 1 つの AWS アカウントの中にある。
+- CloudFront と AWS Budgets はグローバルのサービスである。ほかは東京リージョン (ap-northeast-1) に置く。
 - VPC は使わない。どのサービスも、VPC の外で動かせるためである。
 - 図を読みやすくするため、次のものは省いた。
   - IAM ロールと CloudWatch Logs。内容は「[IAM](#iam)」と「[本システムの監視](#本システムの監視)」に書く。
   - EventBridge が Lambda を呼べないときの、SQS への線。
   - API の 5xx を監視する線。
-  - Step 3 の `investigate` が、監視対象を参照する線。
-- 図は、[generate_infrastructure.py](images/generate_infrastructure.py) で生成した SVG である。アイコンは AWS の公式のものを使う。
-- SVG は直接編集しない。スクリプトを直し、生成し直す。手順はスクリプトの先頭に書く。
+
+Step 3 では、`ingest` の後ろに調査の処理を加える。
+
+```mermaid
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#ffffff"
+    primaryTextColor: "#1e293b"
+    primaryBorderColor: "#64748b"
+    lineColor: "#475569"
+    clusterBkg: "#f8fafc"
+    clusterBorder: "#cbd5e1"
+    titleColor: "#1e293b"
+    edgeLabelBackground: "#f8fafc"
+  flowchart:
+    curve: stepBefore
+    nodeSpacing: 40
+    rankSpacing: 60
+---
+flowchart LR
+  ING["Lambda<br/>ingest"]
+  DDB["DynamoDB<br/>Incident の保存"]
+
+  subgraph STEP3["Step 3 で追加"]
+    Q["SQS<br/>調査の依頼"]
+    INV["Lambda<br/>investigate"]
+    BR["Bedrock<br/>AI 分析"]
+    EVS3["S3<br/>証拠の生データ"]
+  end
+
+  ING --> Q --> INV
+  INV --> BR
+  INV --> EVS3
+  INV --> DDB
+```
+
+- `investigate` は監視対象も参照する。この線は、図を読みやすくするために省いた。
 - 構成を変えるときは、テンプレートと同じ PR で図も更新する。
 
 ### 作るリソース
