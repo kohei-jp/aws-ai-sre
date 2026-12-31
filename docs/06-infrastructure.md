@@ -289,7 +289,9 @@ ALB 名が分からなければ、代わりにアラーム名を使う。
 - `last_fired_at` 以前の `ALARM` は、処理済みとして何もしない。
 - 記録済みの最後の `OK` 以前の `OK` も、何もしない。
 - `last_fired_at` より前の `OK` では、`recovered_at` を変えない。
-- `ALARM` より新しい `OK` が先に届いていたら、`recovered_at` にその時刻を入れる。
+- `ALARM` より新しい `OK` が先に届いていたら、`recovered_at` にその時刻を入れる。このとき新しい Incident を作るなら、`timeline` に `alarm_recovered` も足す。
+- `state_changed_at` より前の `OK` は、前の障害のものなので、Incident を変えない。
+- `timeline` は、出来事の時刻の順に並べる。
 
 判断に使う情報は、アラームごとの控えとして DynamoDB に 1 件ずつ持つ。控えには、最新の Incident の ID と、最後の `OK` の時刻を入れる。
 
@@ -615,6 +617,7 @@ Incident が月 30 件、利用者が 1 人なら、Step 2 の追加費用はほ
 - [ ] [テスト] 復旧からちょうど 60 分の再発は追記され、60 分を超えると新しい Incident になる
 - [ ] [テスト] 同じイベントを 2 回処理しても、結果が 1 回のときと同じになる
 - [ ] [テスト] `OK` が `ALARM` より先に届いても、`recovered_at` が記録される
+- [ ] [テスト] 遅れて届いた古い `OK` で、`recovered_at` が変わらない
 - [ ] [テスト] 復旧しても `status` が変わらない
 - [ ] [テスト] 同時に 2 つの `ALARM` を処理しても、Incident は 1 件になる
 - [ ] [テスト] `timeline` が 200 件に達すると、アラームの出来事は増えず、`fired_count` は増える

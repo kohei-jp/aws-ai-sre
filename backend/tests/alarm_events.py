@@ -68,11 +68,13 @@ def alarm_event(
     name: str = "shop-prod-alb-5xx",
     threshold: float | None = 50.0,
     muted: bool = False,
+    value: str = "ALARM",
+    at: str = FIRED_AT,
 ) -> dict[str, Any]:
     state: dict[str, Any] = {
-        "value": "ALARM",
+        "value": value,
         "reason": "Threshold Crossed",
-        "timestamp": FIRED_AT,
+        "timestamp": at,
     }
     if threshold is not None:
         state["reasonData"] = json.dumps({"version": "1.0", "threshold": threshold})

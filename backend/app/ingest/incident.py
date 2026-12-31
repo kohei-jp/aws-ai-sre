@@ -101,6 +101,16 @@ def triggered_event(event: AlarmEvent) -> TimelineEvent:
     )
 
 
+def recovered_event(alarm_name: str, at: datetime) -> TimelineEvent:
+    return TimelineEvent(
+        at=at,
+        kind=TimelineKind.ALARM_RECOVERED,
+        summary=f"アラーム {alarm_name} が OK に戻った",
+        actor=Actor.SYSTEM,
+        evidence_ids=[],
+    )
+
+
 def _is_alb_5xx(metric: Metric) -> bool:
     return metric.namespace == _ALB_NAMESPACE and (
         metric.name == "HTTPCode_Target_5XX_Count" or metric.name.startswith("HTTPCode_ELB_5")

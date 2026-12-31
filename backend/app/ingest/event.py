@@ -62,6 +62,7 @@ class Detail(_EventModel):
 
 
 class AlarmEvent(_EventModel):
+    id: str
     account: str
     region: str
     resources: list[str] = Field(min_length=1)
