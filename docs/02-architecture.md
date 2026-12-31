@@ -11,7 +11,7 @@ flowchart LR
     CWA -->|アラームアクション| SNS[Amazon SNS]
     EB --> ING[Lambda: ingest]
     ING --> DDB[(DynamoDB: incidents)]
-    ING -->|調査依頼| INV[Lambda: investigate]
+    ING -->|調査依頼 SQS 経由| INV[Lambda: investigate]
     INV -->|Read-only| SRC[CloudWatch Metrics / Logs / CloudTrail / ELBv2・ECS Describe]
     INV --> BR[Amazon Bedrock]
     INV --> DDB
@@ -21,6 +21,7 @@ flowchart LR
   end
   SNS -->|メール| ONCALL[オンコールエンジニア]
   CF[CloudFront + S3: Next.js 静的ファイル] -.配信.-> UI[ブラウザ]
+  UI -->|ログイン| COG[Cognito: 提案中]
   UI --> APIGW
 ```
 
