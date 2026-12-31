@@ -21,7 +21,7 @@ flowchart LR
   end
   SNS -->|メール| ONCALL[オンコールエンジニア]
   CF[CloudFront + S3: Next.js 静的ファイル] -.配信.-> UI[ブラウザ]
-  UI -->|ログイン| COG[Cognito: 提案中]
+  UI -->|ログイン| COG[Cognito]
   UI --> APIGW
 ```
 

@@ -50,7 +50,7 @@ Step 2 で作るもの:
 |---|---|
 | AI 分析の出力の JSON Schema を取得する | Step 3 |
 | 再分析を依頼する | Step 3 |
-| 原因候補の判定 (Feedback) を登録する | 未定 (Q-2 の認証を決めた後) |
+| 原因候補の判定 (Feedback) を登録する | 未定 |
 
 予定の API は、作る Step の前に本書へ仕様を追記する。
 
@@ -214,7 +214,7 @@ AWS では、CORS を API Gateway に設定する ([06. インフラ・IAM](06-i
 
 ローカルでは認証なしとする。
 
-AWS では、API Gateway がトークンを確かめる ([06. インフラ・IAM](06-infrastructure.md#認証))。方式 (Q-2) が決まるまで、API を AWS にデプロイしない。
+AWS では、API Gateway がトークンを確かめる ([06. インフラ・IAM](06-infrastructure.md#認証))。認証なしの API は AWS に公開しない。
 
 - 画面は、`Authorization: Bearer <アクセストークン>` を付けて呼ぶ。
 - トークンがない場合や期限切れの場合は `401`、スコープが足りない場合は `403` になる。

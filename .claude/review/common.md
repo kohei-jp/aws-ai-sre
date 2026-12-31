@@ -56,7 +56,7 @@
 - `.claude/settings.json` のガードレールを弱めていないか。例: デプロイ禁止、`aws` の確認制、`.env` の読み取り禁止。
 - 弱める場合は、理由が PR に書かれているか。
 - Read-only の原則を守っているか。AWS リソースを変更するコードや IAM 権限を追加しない (自システムの DynamoDB / S3 への書き込みを除く)。
-- 認証が決まるまで API を AWS にデプロイしない方針 (`docs/decisions.md` Q-2) に反していないか。
+- 認証のない API を AWS に公開していないか (`docs/decisions.md` D-36)。
 
 ## 出力形式
 
