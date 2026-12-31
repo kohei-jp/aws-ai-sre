@@ -5,6 +5,7 @@ const config: NextConfig = {
   output: "export",
   // next dev は AGENTS.md を自動で作る。エージェントへの指示は CLAUDE.md にまとめるため、止める。
   agentRules: false,
+  experimental: { agentUpgrade: false },
 };
 
 export default config;
