@@ -134,7 +134,7 @@ _ALARM_FIELDS = {
     AlarmType.METRIC_MATH: {"expression", "threshold", "comparison"},
     AlarmType.ANOMALY_DETECTION: {"expression", "comparison"},
     AlarmType.COMPOSITE: {"expression"},
-    AlarmType.LOG: set(),
+    AlarmType.LOG: {"expression", "threshold", "comparison"},
 }
 
 
@@ -152,8 +152,8 @@ class AlarmTrigger(_Model):
     state_changed_at: UtcDatetime
     reason: str
     recovered_at: UtcDatetime | None = None
-    fired_count: int | None = None
-    last_fired_at: UtcDatetime | None = None
+    fired_count: int = Field(ge=1)
+    last_fired_at: UtcDatetime
 
     @model_validator(mode="after")
     def _check_fields_of_alarm_type(self) -> Self:
@@ -164,6 +164,12 @@ class AlarmTrigger(_Model):
                 raise ValueError(f"{field} is required when alarm_type is {self.alarm_type}")
             if field not in required and has_value:
                 raise ValueError(f"{field} must be null when alarm_type is {self.alarm_type}")
+        return self
+
+    @model_validator(mode="after")
+    def _check_last_fired_at(self) -> Self:
+        if self.last_fired_at < self.state_changed_at:
+            raise ValueError("last_fired_at must not be before state_changed_at")
         return self
 
 
@@ -198,8 +204,15 @@ class TimelineEvent(_Model):
     kind: TimelineKind
     summary: str
     actor: Actor
+    # 認証の仕組みが発行する ID を入れる。メールアドレスや氏名は入れない。
     actor_id: str | None = None
     evidence_ids: list[EvidenceId]
+
+    @model_validator(mode="after")
+    def _check_actor_id(self) -> Self:
+        if self.actor_id is not None and self.actor != Actor.USER:
+            raise ValueError(f"actor_id must be null when actor is {self.actor}")
+        return self
 
 
 class _EvidenceBase(_Model):
@@ -391,11 +404,18 @@ class Incident(_Model):
         return self
 
     @model_validator(mode="after")
+    def _check_supported_scenario(self) -> Self:
+        is_other = self.scenario == Scenario.OTHER
+        if is_other != (self.analysis.status == AnalysisStatus.NOT_SUPPORTED):
+            raise ValueError("scenario other and analysis status not_supported must go together")
+        return self
+
+    @model_validator(mode="after")
     def _check_investigation_window(self) -> Self:
         status = self.analysis.status
         has_end = self.investigation_window.end is not None
-        if status == AnalysisStatus.PENDING and has_end:
-            raise ValueError("investigation_window.end must be null when analysis is pending")
+        if status in (AnalysisStatus.PENDING, AnalysisStatus.NOT_SUPPORTED) and has_end:
+            raise ValueError(f"investigation_window.end must be null when analysis is {status}")
         if status == AnalysisStatus.SUCCEEDED and not has_end:
             raise ValueError("investigation_window.end is required when analysis is succeeded")
         return self
@@ -414,10 +434,10 @@ class IncidentSummary(_Model):
     conclusion: Conclusion | None
     top_cause: str | None
     top_cause_likelihood: Likelihood | None
-    recovered_at: UtcDatetime | None = None
-    fired_count: int | None = None
-    last_fired_at: UtcDatetime | None = None
-    confirmed_root_cause: str | None = None
+    recovered_at: UtcDatetime | None
+    fired_count: int
+    last_fired_at: UtcDatetime
+    confirmed_root_cause: str | None
     detected_at: UtcDatetime
     updated_at: UtcDatetime
 
@@ -435,6 +455,10 @@ class IncidentSummary(_Model):
             conclusion=incident.analysis.conclusion,
             top_cause=top_cause.title if top_cause else None,
             top_cause_likelihood=top_cause.likelihood if top_cause else None,
+            recovered_at=incident.trigger.recovered_at,
+            fired_count=incident.trigger.fired_count,
+            last_fired_at=incident.trigger.last_fired_at,
+            confirmed_root_cause=incident.feedback.confirmed_root_cause,
             detected_at=incident.detected_at,
             updated_at=incident.updated_at,
         )

@@ -98,12 +98,19 @@ export interface components {
             reason: string;
             /** Recovered At */
             recovered_at: string | null;
+            /** Fired Count */
+            fired_count: number;
+            /**
+             * Last Fired At
+             * Format: date-time
+             */
+            last_fired_at: string;
         };
         /**
          * AlarmType
          * @enum {string}
          */
-        AlarmType: "metric" | "metric_math" | "anomaly_detection" | "composite";
+        AlarmType: "metric" | "metric_math" | "anomaly_detection" | "composite" | "log";
         /**
          * Analysis
          * @description 最新の AI 分析。失敗しても、Incident は対応中のまま扱える。
@@ -133,7 +140,7 @@ export interface components {
          * AnalysisStatus
          * @enum {string}
          */
-        AnalysisStatus: "pending" | "running" | "succeeded" | "failed";
+        AnalysisStatus: "pending" | "running" | "succeeded" | "failed" | "not_supported";
         /**
          * Analyzer
          * @enum {string}
@@ -356,6 +363,17 @@ export interface components {
             /** Top Cause */
             top_cause: string | null;
             top_cause_likelihood: components["schemas"]["Likelihood"] | null;
+            /** Recovered At */
+            recovered_at: string | null;
+            /** Fired Count */
+            fired_count: number;
+            /**
+             * Last Fired At
+             * Format: date-time
+             */
+            last_fired_at: string;
+            /** Confirmed Root Cause */
+            confirmed_root_cause: string | null;
             /**
              * Detected At
              * Format: date-time
@@ -522,7 +540,7 @@ export interface components {
          * Scenario
          * @enum {string}
          */
-        Scenario: "alb_5xx_increase";
+        Scenario: "alb_5xx_increase" | "other";
         /**
          * Severity
          * @enum {string}
@@ -542,6 +560,8 @@ export interface components {
             /** Summary */
             summary: string;
             actor: components["schemas"]["Actor"];
+            /** Actor Id */
+            actor_id: string | null;
             /** Evidence Ids */
             evidence_ids: string[];
         };
