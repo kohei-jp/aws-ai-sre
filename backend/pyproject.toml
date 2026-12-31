@@ -9,13 +9,14 @@ dependencies = [
     "mangum>=0.19",
     "pydantic>=2.10,<3",
     "pydantic-settings>=2.7,<3",
+    "python-ulid>=4.2.0",
 ]
 
 [dependency-groups]
 dev = [
-    "boto3-stubs[dynamodb]>=1.40",
+    "boto3-stubs[cloudwatch,dynamodb]>=1.40",
     "httpx>=0.29.0",
-    "moto[dynamodb]>=5.1",
+    "moto[cloudwatch,dynamodb]>=5.1",
     "mypy>=1.14",
     "pytest>=8.3",
     "ruff>=0.9",
