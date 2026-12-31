@@ -14,7 +14,7 @@
 
 ## インフラ構成図
 
-Step 2 で作る構成は次のとおり。矢印は、要求やデータの流れる向きを示す。
+実線は Step 2 で作るもの、破線は Step 3 で追加するものを表す。矢印は、要求やデータの流れる向きを示す。
 
 ```mermaid
 ---
@@ -22,112 +22,98 @@ config:
   theme: base
   themeVariables:
     primaryColor: "#ffffff"
-    primaryTextColor: "#1e293b"
-    primaryBorderColor: "#64748b"
-    lineColor: "#475569"
-    clusterBkg: "#f8fafc"
-    clusterBorder: "#cbd5e1"
-    titleColor: "#1e293b"
-    edgeLabelBackground: "#f8fafc"
+    primaryTextColor: "#333333"
+    primaryBorderColor: "#808080"
+    lineColor: "#666666"
+    textColor: "#333333"
+    titleColor: "#333333"
+    clusterBkg: "#f5f5f5"
+    clusterBorder: "#bfbfbf"
+    edgeLabelBackground: "#f5f5f5"
   flowchart:
-    curve: stepBefore
-    nodeSpacing: 40
-    rankSpacing: 60
+    curve: stepAfter
 ---
-flowchart LR
-  USER["利用者<br/>ブラウザ"]
+flowchart TB
+  USER(["利用者 (ブラウザ)"])
 
-  subgraph WEB["画面と API"]
-    CF["CloudFront<br/>画面の配信"]
-    WEBS3["S3<br/>画面のファイル"]
-    COG["Cognito<br/>ログイン"]
-    GW["API Gateway<br/>トークンの検証"]
-    API["Lambda<br/>api"]
+  subgraph AWS["AWS アカウント"]
+    subgraph GLOBAL["グローバル"]
+      CF["CloudFront<br/>画面の配信"]
+      BUDGET["AWS Budgets<br/>月額費用の監視"]
+    end
+
+    subgraph REGION["東京リージョン (ap-northeast-1)"]
+      subgraph WEB["画面と API"]
+        WEBS3[("S3<br/>画面のファイル")]
+        COG["Cognito<br/>ログイン"]
+        GW["API Gateway<br/>トークンの検証"]
+        API["Lambda<br/>api"]
+      end
+
+      subgraph TARGET["監視対象 (既存)"]
+        APP["ALB など"]
+        ALARM["CloudWatch Alarm"]
+      end
+
+      subgraph INGEST["取込"]
+        EB["EventBridge<br/>ルール"]
+        ING["Lambda<br/>ingest"]
+        DLQ["SQS<br/>失敗したイベント"]
+      end
+
+      subgraph STEP3["Step 3 で追加"]
+        Q["SQS<br/>調査の依頼"]
+        INV["Lambda<br/>investigate"]
+        BR["Bedrock<br/>AI 分析"]
+        EVS3[("S3<br/>証拠の生データ")]
+      end
+
+      DDB[("DynamoDB<br/>Incident")]
+
+      subgraph NOTIFY["監視と通知"]
+        SYS["CloudWatch Alarm<br/>本システム用"]
+        SNS["SNS<br/>通知用トピック"]
+      end
+    end
   end
 
-  subgraph TARGET["監視対象 (既存)"]
-    APP["ALB など<br/>メトリクスを出力"]
-    ALARM["CloudWatch Alarm<br/>異常の検知"]
-  end
+  MAIL(["利用者 (メール)"])
 
-  subgraph INGEST["アラームの取込"]
-    EB["EventBridge<br/>イベントの受信"]
-    ING["Lambda<br/>ingest"]
-    DLQ["SQS<br/>失敗したイベント"]
-  end
-
-  subgraph STORE["保存"]
-    DDB["DynamoDB<br/>Incident の保存"]
-  end
-
-  subgraph NOTIFY["通知"]
-    SYS["CloudWatch Alarm<br/>本システムの監視"]
-    SNS["SNS<br/>メール通知"]
-    BUDGET["AWS Budgets<br/>月額費用の監視"]
-  end
-
-  MAIL["利用者<br/>メール"]
-
-  USER -->|画面を開く| CF --> WEBS3
+  USER -->|画面を開く| CF
   USER -->|ログイン| COG
-  USER -->|データの取得と更新| GW --> API --> DDB
+  USER -->|データの取得と更新| GW
+  CF --> WEBS3
+  GW --> API
+  API --> DDB
 
-  APP --> ALARM -->|状態変化| EB --> ING --> DDB
-  ING -->|失敗| DLQ -->|滞留| SYS --> SNS --> MAIL
+  APP -->|メトリクス| ALARM
+  ALARM -->|状態変化| EB
   ALARM -->|発火・復旧| SNS
+  EB --> ING
+  EB -->|失敗| DLQ
+  ING -->|失敗| DLQ
+  ING --> DDB
+
+  DLQ -->|滞留| SYS
+  GW -->|5xx| SYS
+  SYS --> SNS
+  SNS --> MAIL
   BUDGET --> MAIL
 
-  classDef person fill:#1e293b,stroke:#1e293b,color:#ffffff
-  class USER,MAIL person
+  ING -.-> Q
+  Q -.-> INV
+  APP -.->|参照のみ| INV
+  INV -.-> BR
+  INV -.-> EVS3
+  INV -.-> DDB
+
+  classDef future stroke-dasharray:5 5
+  class Q,INV,EVS3,BR,STEP3 future
 ```
 
-- 利用者以外は、すべて 1 つの AWS アカウントの中にある。
-- CloudFront と AWS Budgets はグローバルのサービスである。ほかは東京リージョン (ap-northeast-1) に置く。
 - VPC は使わない。どのサービスも、VPC の外で動かせるためである。
-- 図を読みやすくするため、次のものは省いた。
-  - IAM ロールと CloudWatch Logs。内容は「[IAM](#iam)」と「[本システムの監視](#本システムの監視)」に書く。
-  - EventBridge が Lambda を呼べないときの、SQS への線。
-  - API の 5xx を監視する線。
-
-Step 3 では、`ingest` の後ろに調査の処理を加える。
-
-```mermaid
----
-config:
-  theme: base
-  themeVariables:
-    primaryColor: "#ffffff"
-    primaryTextColor: "#1e293b"
-    primaryBorderColor: "#64748b"
-    lineColor: "#475569"
-    clusterBkg: "#f8fafc"
-    clusterBorder: "#cbd5e1"
-    titleColor: "#1e293b"
-    edgeLabelBackground: "#f8fafc"
-  flowchart:
-    curve: stepBefore
-    nodeSpacing: 40
-    rankSpacing: 60
----
-flowchart LR
-  ING["Lambda<br/>ingest"]
-  DDB["DynamoDB<br/>Incident の保存"]
-
-  subgraph STEP3["Step 3 で追加"]
-    Q["SQS<br/>調査の依頼"]
-    INV["Lambda<br/>investigate"]
-    BR["Bedrock<br/>AI 分析"]
-    EVS3["S3<br/>証拠の生データ"]
-  end
-
-  ING --> Q --> INV
-  INV --> BR
-  INV --> EVS3
-  INV --> DDB
-```
-
-- `investigate` は監視対象も参照する。この線は、図を読みやすくするために省いた。
-- 構成を変えるときは、テンプレートと同じ PR で図も更新する。
+- IAM ロールと CloudWatch Logs は、図を読みやすくするために省いた。内容は「[IAM](#iam)」と「[本システムの監視](#本システムの監視)」に書く。
+- 構成を変えるときは、テンプレートと同じ PR でこの図も更新する。
 
 ### 作るリソース
 
