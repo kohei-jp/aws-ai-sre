@@ -1,7 +1,8 @@
 """テスト用の DynamoDB テーブル。形は docs/06-infrastructure.md「DynamoDB」に合わせる。"""
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 import boto3
@@ -45,8 +46,15 @@ def incidents_table() -> Iterator["Table"]:
         )
 
 
+def make_repository(
+    table: "Table", now: Callable[[], datetime] = lambda: datetime.now(UTC)
+) -> DynamoDbIncidentRepository:
+    client = boto3.client("dynamodb", region_name=REGION)
+    return DynamoDbIncidentRepository(client, table.name, now)
+
+
 def fill(table: "Table", incidents: Iterable[Incident]) -> DynamoDbIncidentRepository:
-    repository = DynamoDbIncidentRepository(table)
+    repository = make_repository(table)
     for incident in incidents:
         repository.create_incident(incident)
     return repository

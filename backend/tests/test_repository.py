@@ -1,5 +1,7 @@
 """docs/04-api.md の並び順とページング、docs/02-architecture.md の切り替えを確かめる。"""
 
+import base64
+import json
 from collections.abc import Callable, Iterator
 
 import pytest
@@ -114,6 +116,16 @@ def test_new_incident_between_pages_causes_no_duplicate_or_gap(
 
 @pytest.mark.parametrize("token", ["", "x", "日本語", "e30=", "bm90IGpzb24=", "gICA"])
 def test_unreadable_token_is_rejected(repository: IncidentRepository, token: str) -> None:
+    with pytest.raises(InvalidNextTokenError):
+        repository.list_incidents(next_token=token)
+
+
+@pytest.mark.parametrize("detected_at", ["0001-01-01T00:00:00+09:00", "9999-12-31T23:59:59-09:00"])
+def test_token_with_a_time_that_overflows_in_utc_is_rejected(
+    repository: IncidentRepository, detected_at: str
+) -> None:
+    position = {"status": None, "detected_at": detected_at, "id": INCIDENTS[0].id}
+    token = base64.urlsafe_b64encode(json.dumps(position).encode()).decode()
     with pytest.raises(InvalidNextTokenError):
         repository.list_incidents(next_token=token)
 

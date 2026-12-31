@@ -15,7 +15,7 @@ from app.repositories.dynamodb import (
     IncidentTooLargeError,
     VersionConflictError,
 )
-from tests.dynamodb import incidents_table
+from tests.dynamodb import incidents_table, make_repository
 from tests.factories import incident_data
 
 if TYPE_CHECKING:
@@ -46,7 +46,7 @@ def clock() -> Clock:
 
 @pytest.fixture
 def repository(table: "Table", clock: Clock) -> DynamoDbIncidentRepository:
-    return DynamoDbIncidentRepository(table, clock)
+    return make_repository(table, clock)
 
 
 @pytest.fixture
