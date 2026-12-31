@@ -198,8 +198,10 @@ make emulator-down   # エミュレーターを止める (データも消える)
 ```
 
 - 初回は、約 300MB のダウンロードとイメージの作成に数分かかります。
+- Ctrl+C で止まるのは backend と frontend だけです。エミュレーターは `make emulator-down` で止めます。
 - 手元の AWS の認証情報は使いません。実際の AWS には接続しません。
 - エミュレーターは、証明書と仮の認証情報を `~/.aws/emulator/` に作ります。
+- エミュレーターを新しい版にするときは、`docker compose -f infra/emulator/compose.yaml build --pull --no-cache` を実行します。
 
 ### 主な環境変数 (backend)
 

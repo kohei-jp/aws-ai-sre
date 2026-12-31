@@ -55,7 +55,7 @@ format:
 	cd frontend && npm run format
 
 typecheck:
-	cd backend && uv run mypy app
+	cd backend && uv run mypy app scripts
 	cd frontend && npm run typecheck
 
 # frontend の型を、backend の OpenAPI から生成する (D-11)。

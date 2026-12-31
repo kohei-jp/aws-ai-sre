@@ -6,7 +6,7 @@ from moto import mock_aws
 
 from app.repositories.dynamodb import DynamoDbIncidentRepository
 from app.repositories.mock import load_mock_incidents
-from scripts.seed_emulator import ensure_local, seed
+from scripts.seed_emulator import ensure_local, main, seed
 from tests.dynamodb import TABLE_NAME, incidents_table, make_repository
 from tests.factories import REGION
 
@@ -49,3 +49,14 @@ def test_local_endpoint_is_accepted(url: str) -> None:
 def test_other_endpoints_are_rejected(url: str) -> None:
     with pytest.raises(SystemExit):
         ensure_local(url)
+
+
+def test_main_creates_no_table_when_the_endpoint_is_aws(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("AWS_ENDPOINT_URL", raising=False)
+    monkeypatch.setenv("AWS_REGION", REGION)
+    monkeypatch.setenv("AISRE_INCIDENTS_TABLE_NAME", TABLE_NAME)
+    with mock_aws():
+        with pytest.raises(SystemExit):
+            main()
+
+        assert boto3.client("dynamodb", region_name=REGION).list_tables()["TableNames"] == []
