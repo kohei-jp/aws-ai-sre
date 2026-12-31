@@ -49,6 +49,7 @@ class Severity(StrEnum):
 
 class Scenario(StrEnum):
     ALB_5XX_INCREASE = "alb_5xx_increase"
+    OTHER = "other"
 
 
 class AlarmType(StrEnum):
@@ -56,6 +57,7 @@ class AlarmType(StrEnum):
     METRIC_MATH = "metric_math"
     ANOMALY_DETECTION = "anomaly_detection"
     COMPOSITE = "composite"
+    LOG = "log"
 
 
 class TimelineKind(StrEnum):
@@ -87,6 +89,7 @@ class AnalysisStatus(StrEnum):
     RUNNING = "running"
     SUCCEEDED = "succeeded"
     FAILED = "failed"
+    NOT_SUPPORTED = "not_supported"
 
 
 class Analyzer(StrEnum):
@@ -131,6 +134,7 @@ _ALARM_FIELDS = {
     AlarmType.METRIC_MATH: {"expression", "threshold", "comparison"},
     AlarmType.ANOMALY_DETECTION: {"expression", "comparison"},
     AlarmType.COMPOSITE: {"expression"},
+    AlarmType.LOG: set(),
 }
 
 
@@ -148,6 +152,8 @@ class AlarmTrigger(_Model):
     state_changed_at: UtcDatetime
     reason: str
     recovered_at: UtcDatetime | None = None
+    fired_count: int | None = None
+    last_fired_at: UtcDatetime | None = None
 
     @model_validator(mode="after")
     def _check_fields_of_alarm_type(self) -> Self:
@@ -192,6 +198,7 @@ class TimelineEvent(_Model):
     kind: TimelineKind
     summary: str
     actor: Actor
+    actor_id: str | None = None
     evidence_ids: list[EvidenceId]
 
 
@@ -407,6 +414,10 @@ class IncidentSummary(_Model):
     conclusion: Conclusion | None
     top_cause: str | None
     top_cause_likelihood: Likelihood | None
+    recovered_at: UtcDatetime | None = None
+    fired_count: int | None = None
+    last_fired_at: UtcDatetime | None = None
+    confirmed_root_cause: str | None = None
     detected_at: UtcDatetime
     updated_at: UtcDatetime
 
