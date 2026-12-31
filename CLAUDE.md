@@ -2,7 +2,7 @@
 
 AI エージェント (Claude Code 等) 向けのガイド。リポジトリを読んでも分からないことと、毎回守るルールだけを書く。製品の説明は [README.md](README.md)、設計は [docs/README.md](docs/README.md) にある。
 
-現在のフェーズは **Step 1 (ローカル画面 + 疑似 Incident)** の実装中。`infra/` はまだない。
+**Step 1 (ローカル画面 + 疑似 Incident)** は実装済み。次は Step 2 の設計書 (`06-infrastructure.md`) を書く。`infra/` はまだない。
 
 ## 進め方のルール
 
