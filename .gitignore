@@ -30,6 +30,7 @@ npm-debug.log*
 
 # AWS SAM
 .aws-sam/
+samconfig.toml
 samconfig.local.toml
 
 # Claude Code (personal settings)

@@ -5,7 +5,7 @@
 - 個人開発・学習用の MVP (AWS 1 アカウント / 東京リージョン / Read-only から開始)
 - プロダクト構想の原本: [docs/concept/product-concept-v1.2.html](docs/concept/product-concept-v1.2.html) (Draft 1.2)
 
-> 現在は **Step 1 (ローカル画面 + 疑似 Incident) の実装が終わった段階** です。次は Step 2 の設計です。
+> 現在は **Step 1 (ローカル画面 + 疑似 Incident) の実装が終わった段階** です。Step 2 (アラームの取込、通知、認証、デプロイ) は、設計が終わり、実装を進めています。
 
 ## 何を作るか
 

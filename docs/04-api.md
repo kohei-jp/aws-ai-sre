@@ -101,6 +101,10 @@ Incident の要約を新しい順に返す。
       "conclusion": "identified",
       "top_cause": "直近のデプロイ (shop-api:42) の環境変数の設定漏れ",
       "top_cause_likelihood": "likely",
+      "recovered_at": null,
+      "fired_count": 1,
+      "last_fired_at": "2026-12-13T01:08:00Z",
+      "confirmed_root_cause": null,
       "detected_at": "2026-12-13T01:08:00Z",
       "updated_at": "2026-12-13T01:11:30Z"
     }
