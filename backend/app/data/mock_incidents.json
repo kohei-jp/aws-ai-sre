@@ -1,0 +1,803 @@
+[
+  {
+    "id": "01JF3Q8Z5N6V7W8X9Y0ZABCDEF",
+    "display_id": "INC-20261213-CDEF",
+    "schema_version": 1,
+    "version": 2,
+    "title": "ALB 5xx 増加 (shop-prod-alb)",
+    "status": "open",
+    "severity": "critical",
+    "scenario": "alb_5xx_increase",
+    "account_id": "123456789012",
+    "region": "ap-northeast-1",
+    "dedup_key": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:shop-prod-alb-target-5xx-high",
+    "trigger": {
+      "alarm_name": "shop-prod-alb-target-5xx-high",
+      "alarm_arn": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:shop-prod-alb-target-5xx-high",
+      "alarm_type": "metric",
+      "namespace": "AWS/ApplicationELB",
+      "metric_name": "HTTPCode_Target_5XX_Count",
+      "expression": null,
+      "threshold": 50,
+      "comparison": "GreaterThanThreshold",
+      "state_changed_at": "2026-12-13T01:08:00Z",
+      "reason": "Threshold Crossed: 1 datapoint [412.0 (13/12/26 01:07:00)] was greater than the threshold (50.0).",
+      "recovered_at": null
+    },
+    "impact": {
+      "summary": "shop-api への全リクエストのうち最大18.4%が5xxで失敗。購入APIを中心にユーザー影響あり。",
+      "affected_resources": [
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod-alb/50dc6c495c0c9188",
+          "name": "shop-prod-alb",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-api-tg/73e2d6bc24d8a067",
+          "name": "shop-api-tg",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        {
+          "resource_type": "AWS::ECS::Service",
+          "resource_id": "arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-api",
+          "name": "shop-api",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        }
+      ],
+      "started_at": "2026-12-13T01:05:00Z",
+      "ended_at": null,
+      "peak_error_rate_percent": 18.4,
+      "estimated_failed_requests": 3120
+    },
+    "investigation_window": {
+      "start": "2026-12-13T00:08:00Z",
+      "end": "2026-12-13T01:10:30Z"
+    },
+    "timeline": [
+      {
+        "at": "2026-12-13T01:02:14Z",
+        "kind": "change_detected",
+        "summary": "ECS サービス shop-api がタスク定義 shop-api:42 に更新された",
+        "actor": "system",
+        "evidence_ids": [
+          "EV-2"
+        ]
+      },
+      {
+        "at": "2026-12-13T01:08:00Z",
+        "kind": "alarm_triggered",
+        "summary": "アラーム shop-prod-alb-target-5xx-high が ALARM になった",
+        "actor": "system",
+        "evidence_ids": [
+          "EV-1"
+        ]
+      },
+      {
+        "at": "2026-12-13T01:08:10Z",
+        "kind": "analysis_started",
+        "summary": "証拠の収集と分析を始めた",
+        "actor": "system",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-13T01:11:30Z",
+        "kind": "analysis_succeeded",
+        "summary": "原因候補を 2 件提示した",
+        "actor": "ai",
+        "evidence_ids": []
+      }
+    ],
+    "evidence": [
+      {
+        "id": "EV-1",
+        "type": "metric",
+        "title": "ターゲット5xx数が10:05から急増",
+        "summary": "10:04まではほぼ0件、10:05以降は毎分300〜420件で推移。",
+        "source": "CloudWatch Metrics",
+        "observed_at": "2026-12-13T01:05:00Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#metricsV2",
+        "namespace": "AWS/ApplicationELB",
+        "metric_name": "HTTPCode_Target_5XX_Count",
+        "dimensions": {
+          "LoadBalancer": "app/shop-prod-alb/50dc6c495c0c9188"
+        },
+        "stat": "Sum",
+        "unit": "Count",
+        "datapoints": [
+          { "timestamp": "2026-12-13T00:55:00Z", "value": 0 },
+          { "timestamp": "2026-12-13T00:56:00Z", "value": 1 },
+          { "timestamp": "2026-12-13T00:57:00Z", "value": 0 },
+          { "timestamp": "2026-12-13T00:58:00Z", "value": 0 },
+          { "timestamp": "2026-12-13T00:59:00Z", "value": 2 },
+          { "timestamp": "2026-12-13T01:00:00Z", "value": 0 },
+          { "timestamp": "2026-12-13T01:01:00Z", "value": 1 },
+          { "timestamp": "2026-12-13T01:02:00Z", "value": 0 },
+          { "timestamp": "2026-12-13T01:03:00Z", "value": 0 },
+          { "timestamp": "2026-12-13T01:04:00Z", "value": 3 },
+          { "timestamp": "2026-12-13T01:05:00Z", "value": 318 },
+          { "timestamp": "2026-12-13T01:06:00Z", "value": 402 },
+          { "timestamp": "2026-12-13T01:07:00Z", "value": 412 },
+          { "timestamp": "2026-12-13T01:08:00Z", "value": 388 },
+          { "timestamp": "2026-12-13T01:09:00Z", "value": 395 },
+          { "timestamp": "2026-12-13T01:10:00Z", "value": 377 }
+        ]
+      },
+      {
+        "id": "EV-2",
+        "type": "cloudtrail_event",
+        "title": "10:02 に ECS サービス shop-api が更新された",
+        "summary": "タスク定義が shop-api:41 → shop-api:42 に変更。5xx増加の約3分前。",
+        "source": "CloudTrail",
+        "observed_at": "2026-12-13T01:02:14Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudtrail/home?region=ap-northeast-1#/events",
+        "event_name": "UpdateService",
+        "event_source": "ecs.amazonaws.com",
+        "event_id": "8f1c2a7e-4b1d-4c55-9a0e-2f7d1b3c9e10",
+        "user_identity": "arn:aws:sts::123456789012:assumed-role/github-actions-deploy/GitHubActions",
+        "resources": [
+          "arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-api"
+        ],
+        "request_parameters": {
+          "cluster": "shop-prod",
+          "service": "shop-api",
+          "taskDefinition": "shop-api:42",
+          "forceNewDeployment": false
+        }
+      },
+      {
+        "id": "EV-3",
+        "type": "log",
+        "title": "新タスクで決済API呼び出し時の例外が多発",
+        "summary": "shop-api:42 のタスクから KeyError: 'PAYMENT_API_URL' が毎分数百件。環境変数の設定漏れの可能性。",
+        "source": "CloudWatch Logs",
+        "observed_at": "2026-12-13T01:05:03Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#logsV2:logs-insights",
+        "log_group": "/ecs/shop-api",
+        "query": "fields @timestamp, @message | filter @message like /ERROR/ | sort @timestamp desc | limit 20",
+        "lines": [
+          {
+            "timestamp": "2026-12-13T01:05:03Z",
+            "message": "ERROR [task/shop-api:42/4e1f] POST /checkout 500 KeyError: 'PAYMENT_API_URL'"
+          },
+          {
+            "timestamp": "2026-12-13T01:05:04Z",
+            "message": "ERROR [task/shop-api:42/4e1f] POST /checkout 500 KeyError: 'PAYMENT_API_URL'"
+          },
+          {
+            "timestamp": "2026-12-13T01:05:06Z",
+            "message": "ERROR [task/shop-api:42/9a3c] POST /orders 500 KeyError: 'PAYMENT_API_URL'"
+          },
+          {
+            "timestamp": "2026-12-13T01:05:09Z",
+            "message": "Traceback (most recent call last): File \"/app/payments/client.py\", line 18, in __init__"
+          }
+        ]
+      },
+      {
+        "id": "EV-4",
+        "type": "resource_state",
+        "title": "ターゲットはすべて healthy",
+        "summary": "ヘルスチェック(/health)は成功しており、インフラ障害ではなくアプリ処理中のエラーと考えられる。",
+        "source": "ELBv2 DescribeTargetHealth",
+        "observed_at": "2026-12-13T01:10:00Z",
+        "console_url": null,
+        "resource": {
+          "resource_type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-api-tg/73e2d6bc24d8a067",
+          "name": "shop-api-tg",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        "state": {
+          "healthy": "4",
+          "unhealthy": "0",
+          "draining": "0"
+        }
+      }
+    ],
+    "analysis": {
+      "status": "succeeded",
+      "analyzer": "mock",
+      "model_id": null,
+      "started_at": "2026-12-13T01:08:10Z",
+      "finished_at": "2026-12-13T01:11:30Z",
+      "conclusion": "identified",
+      "summary": "10:02 の shop-api のデプロイ直後から 5xx が増加した。新しいタスクで PAYMENT_API_URL が未設定という例外が多発しており、デプロイが原因の可能性が高い。",
+      "cause_candidates": [
+        {
+          "id": "C-1",
+          "title": "直近のデプロイ (shop-api:42) の環境変数の設定漏れ",
+          "description": "10:02 のデプロイ直後から5xxが増加し、新タスクのみで PAYMENT_API_URL 未設定による例外が発生している。",
+          "confidence": 0.86,
+          "likelihood": "likely",
+          "evidence_ids": [
+            "EV-1",
+            "EV-2",
+            "EV-3"
+          ]
+        },
+        {
+          "id": "C-2",
+          "title": "ターゲットの異常 (ヘルスチェック失敗・タスク停止)",
+          "description": "ターゲットはすべて healthy のため、インフラ起因の可能性は低い。",
+          "confidence": 0.05,
+          "likelihood": "ruled_out",
+          "evidence_ids": [
+            "EV-4"
+          ]
+        }
+      ],
+      "recommended_actions": [
+        {
+          "id": "A-1",
+          "title": "shop-api:41 と :42 のタスク定義差分を確認",
+          "description": "環境変数 PAYMENT_API_URL が削除・改名されていないか確認する。",
+          "priority": 1,
+          "risk": "read_only",
+          "related_cause_ids": [
+            "C-1"
+          ]
+        },
+        {
+          "id": "A-2",
+          "title": "shop-api:41 へのロールバックを検討",
+          "description": "差分で原因が確認できた場合、ECS サービスを前のタスク定義に戻す。リソース変更のため承認が必要。",
+          "priority": 2,
+          "risk": "requires_approval",
+          "related_cause_ids": [
+            "C-1"
+          ]
+        },
+        {
+          "id": "A-3",
+          "title": "対応後に5xx数が閾値以下に戻ったことを確認",
+          "description": "HTTPCode_Target_5XX_Count が10分間閾値を下回ることを確認する。",
+          "priority": 3,
+          "risk": "read_only",
+          "related_cause_ids": []
+        }
+      ],
+      "open_questions": [
+        "PAYMENT_API_URL がタスク定義から外れた経緯 (IaC変更か手動か)"
+      ],
+      "error": null
+    },
+    "feedback": {
+      "cause_verdicts": [],
+      "confirmed_root_cause": null
+    },
+    "detected_at": "2026-12-13T01:08:00Z",
+    "created_at": "2026-12-13T01:08:05Z",
+    "updated_at": "2026-12-13T01:11:30Z",
+    "resolved_at": null
+  },
+  {
+    "id": "01JEZN4T8R2M5K7H3G9FCBWXYZ",
+    "display_id": "INC-20261211-WXYZ",
+    "schema_version": 1,
+    "version": 4,
+    "title": "ALB 502 増加 (shop-prod-alb)",
+    "status": "mitigated",
+    "severity": "high",
+    "scenario": "alb_5xx_increase",
+    "account_id": "123456789012",
+    "region": "ap-northeast-1",
+    "dedup_key": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:shop-prod-alb-elb-5xx-high",
+    "trigger": {
+      "alarm_name": "shop-prod-alb-elb-5xx-high",
+      "alarm_arn": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:shop-prod-alb-elb-5xx-high",
+      "alarm_type": "metric",
+      "namespace": "AWS/ApplicationELB",
+      "metric_name": "HTTPCode_ELB_5XX_Count",
+      "expression": null,
+      "threshold": 30,
+      "comparison": "GreaterThanThreshold",
+      "state_changed_at": "2026-12-11T12:14:00Z",
+      "reason": "Threshold Crossed: 1 datapoint [96.0 (11/12/26 12:13:00)] was greater than the threshold (30.0).",
+      "recovered_at": "2026-12-11T12:32:00Z"
+    },
+    "impact": {
+      "summary": "ターゲット 4 台のうち 3 台が unhealthy になり、ALB が 502 を返した。セールによるアクセス増と重なった。",
+      "affected_resources": [
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod-alb/50dc6c495c0c9188",
+          "name": "shop-prod-alb",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-api-tg/73e2d6bc24d8a067",
+          "name": "shop-api-tg",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        {
+          "resource_type": "AWS::ECS::Service",
+          "resource_id": "arn:aws:ecs:ap-northeast-1:123456789012:service/shop-prod/shop-api",
+          "name": "shop-api",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        }
+      ],
+      "started_at": "2026-12-11T12:10:00Z",
+      "ended_at": "2026-12-11T12:30:00Z",
+      "peak_error_rate_percent": 9.7,
+      "estimated_failed_requests": 1480
+    },
+    "investigation_window": {
+      "start": "2026-12-11T11:14:00Z",
+      "end": "2026-12-11T12:16:20Z"
+    },
+    "timeline": [
+      {
+        "at": "2026-12-11T12:14:00Z",
+        "kind": "alarm_triggered",
+        "summary": "アラーム shop-prod-alb-elb-5xx-high が ALARM になった",
+        "actor": "system",
+        "evidence_ids": [
+          "EV-1"
+        ]
+      },
+      {
+        "at": "2026-12-11T12:14:10Z",
+        "kind": "analysis_started",
+        "summary": "証拠の収集と分析を始めた",
+        "actor": "system",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-11T12:19:10Z",
+        "kind": "analysis_failed",
+        "summary": "分析が失敗した。証拠の収集は終わっている",
+        "actor": "system",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-11T12:32:00Z",
+        "kind": "alarm_recovered",
+        "summary": "アラーム shop-prod-alb-elb-5xx-high が OK に戻った",
+        "actor": "system",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-11T12:40:00Z",
+        "kind": "status_changed",
+        "summary": "状態を「対応中」から「影響収束」に変えた",
+        "actor": "user",
+        "evidence_ids": []
+      }
+    ],
+    "evidence": [
+      {
+        "id": "EV-1",
+        "type": "metric",
+        "title": "ELB 5xx が 21:10 から急増",
+        "summary": "21:09 まではほぼ 0 件で、21:11 以降は毎分 90 件前後で推移した。",
+        "source": "CloudWatch Metrics",
+        "observed_at": "2026-12-11T12:10:00Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#metricsV2",
+        "namespace": "AWS/ApplicationELB",
+        "metric_name": "HTTPCode_ELB_5XX_Count",
+        "dimensions": {
+          "LoadBalancer": "app/shop-prod-alb/50dc6c495c0c9188"
+        },
+        "stat": "Sum",
+        "unit": "Count",
+        "datapoints": [
+          { "timestamp": "2026-12-11T12:00:00Z", "value": 0 },
+          { "timestamp": "2026-12-11T12:01:00Z", "value": 0 },
+          { "timestamp": "2026-12-11T12:02:00Z", "value": 1 },
+          { "timestamp": "2026-12-11T12:03:00Z", "value": 0 },
+          { "timestamp": "2026-12-11T12:04:00Z", "value": 0 },
+          { "timestamp": "2026-12-11T12:05:00Z", "value": 0 },
+          { "timestamp": "2026-12-11T12:06:00Z", "value": 2 },
+          { "timestamp": "2026-12-11T12:07:00Z", "value": 1 },
+          { "timestamp": "2026-12-11T12:08:00Z", "value": 0 },
+          { "timestamp": "2026-12-11T12:09:00Z", "value": 4 },
+          { "timestamp": "2026-12-11T12:10:00Z", "value": 41 },
+          { "timestamp": "2026-12-11T12:11:00Z", "value": 88 },
+          { "timestamp": "2026-12-11T12:12:00Z", "value": 96 },
+          { "timestamp": "2026-12-11T12:13:00Z", "value": 90 },
+          { "timestamp": "2026-12-11T12:14:00Z", "value": 102 },
+          { "timestamp": "2026-12-11T12:15:00Z", "value": 95 },
+          { "timestamp": "2026-12-11T12:16:00Z", "value": 87 }
+        ]
+      },
+      {
+        "id": "EV-2",
+        "type": "metric",
+        "title": "リクエスト数が通常の約2.5倍",
+        "summary": "セール開始の21:00からリクエスト数が増加。",
+        "source": "CloudWatch Metrics",
+        "observed_at": "2026-12-11T12:00:00Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#metricsV2",
+        "namespace": "AWS/ApplicationELB",
+        "metric_name": "RequestCount",
+        "dimensions": {
+          "LoadBalancer": "app/shop-prod-alb/50dc6c495c0c9188"
+        },
+        "stat": "Sum",
+        "unit": "Count",
+        "datapoints": [
+          { "timestamp": "2026-12-11T11:50:00Z", "value": 400 },
+          { "timestamp": "2026-12-11T11:51:00Z", "value": 410 },
+          { "timestamp": "2026-12-11T11:52:00Z", "value": 395 },
+          { "timestamp": "2026-12-11T11:53:00Z", "value": 420 },
+          { "timestamp": "2026-12-11T11:54:00Z", "value": 405 },
+          { "timestamp": "2026-12-11T11:55:00Z", "value": 398 },
+          { "timestamp": "2026-12-11T11:56:00Z", "value": 415 },
+          { "timestamp": "2026-12-11T11:57:00Z", "value": 402 },
+          { "timestamp": "2026-12-11T11:58:00Z", "value": 410 },
+          { "timestamp": "2026-12-11T11:59:00Z", "value": 399 },
+          { "timestamp": "2026-12-11T12:00:00Z", "value": 980 },
+          { "timestamp": "2026-12-11T12:01:00Z", "value": 1010 },
+          { "timestamp": "2026-12-11T12:02:00Z", "value": 1050 },
+          { "timestamp": "2026-12-11T12:03:00Z", "value": 1020 },
+          { "timestamp": "2026-12-11T12:04:00Z", "value": 995 },
+          { "timestamp": "2026-12-11T12:05:00Z", "value": 1030 },
+          { "timestamp": "2026-12-11T12:06:00Z", "value": 1040 },
+          { "timestamp": "2026-12-11T12:07:00Z", "value": 1015 },
+          { "timestamp": "2026-12-11T12:08:00Z", "value": 1025 },
+          { "timestamp": "2026-12-11T12:09:00Z", "value": 1000 }
+        ]
+      },
+      {
+        "id": "EV-3",
+        "type": "log",
+        "title": "タスクがメモリ上限で強制終了",
+        "summary": "ECS イベントで OutOfMemoryError による停止が繰り返し記録されている。",
+        "source": "CloudWatch Logs",
+        "observed_at": "2026-12-11T12:09:41Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#logsV2:logs-insights",
+        "log_group": "/aws/events/ecs/shop-prod",
+        "query": null,
+        "lines": [
+          {
+            "timestamp": "2026-12-11T12:09:41Z",
+            "message": "service shop-api: task 7b2e stopped. Reason: OutOfMemoryError: Container killed due to memory usage"
+          },
+          {
+            "timestamp": "2026-12-11T12:10:12Z",
+            "message": "service shop-api: task 1c9d stopped. Reason: OutOfMemoryError: Container killed due to memory usage"
+          },
+          {
+            "timestamp": "2026-12-11T12:11:03Z",
+            "message": "service shop-api has started 2 tasks: task 5f0a task 8e44."
+          }
+        ]
+      },
+      {
+        "id": "EV-4",
+        "type": "resource_state",
+        "title": "ターゲット 3/4 が unhealthy",
+        "summary": "ヘルスチェックのタイムアウトが原因。",
+        "source": "ELBv2 DescribeTargetHealth",
+        "observed_at": "2026-12-11T12:15:00Z",
+        "console_url": null,
+        "resource": {
+          "resource_type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-api-tg/73e2d6bc24d8a067",
+          "name": "shop-api-tg",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        "state": {
+          "healthy": "1",
+          "unhealthy": "3",
+          "draining": "0",
+          "reason": "Target.Timeout"
+        }
+      }
+    ],
+    "analysis": {
+      "status": "failed",
+      "analyzer": "mock",
+      "model_id": null,
+      "started_at": "2026-12-11T12:14:10Z",
+      "finished_at": "2026-12-11T12:19:10Z",
+      "conclusion": null,
+      "summary": null,
+      "cause_candidates": [],
+      "recommended_actions": [],
+      "open_questions": [],
+      "error": "AI の応答が制限時間内に返らなかった"
+    },
+    "feedback": {
+      "cause_verdicts": [],
+      "confirmed_root_cause": null
+    },
+    "detected_at": "2026-12-11T12:14:00Z",
+    "created_at": "2026-12-11T12:14:04Z",
+    "updated_at": "2026-12-11T12:40:00Z",
+    "resolved_at": null
+  },
+  {
+    "id": "01JENG7P3D6Q8R5S2T4V9WMNPQ",
+    "display_id": "INC-20261208-MNPQ",
+    "schema_version": 1,
+    "version": 5,
+    "title": "ALB 5xx の一時的な増加 (shop-prod-alb)",
+    "status": "resolved",
+    "severity": "medium",
+    "scenario": "alb_5xx_increase",
+    "account_id": "123456789012",
+    "region": "ap-northeast-1",
+    "dedup_key": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:shop-prod-alb-target-5xx-high",
+    "trigger": {
+      "alarm_name": "shop-prod-alb-target-5xx-high",
+      "alarm_arn": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:shop-prod-alb-target-5xx-high",
+      "alarm_type": "metric",
+      "namespace": "AWS/ApplicationELB",
+      "metric_name": "HTTPCode_Target_5XX_Count",
+      "expression": null,
+      "threshold": 50,
+      "comparison": "GreaterThanThreshold",
+      "state_changed_at": "2026-12-07T18:22:00Z",
+      "reason": "Threshold Crossed: 1 datapoint [63.0 (07/12/26 18:21:00)] was greater than the threshold (50.0).",
+      "recovered_at": "2026-12-07T18:26:00Z"
+    },
+    "impact": {
+      "summary": "約3分間、一部リクエストが 504/500 で失敗。自然回復。",
+      "affected_resources": [
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/shop-prod-alb/50dc6c495c0c9188",
+          "name": "shop-prod-alb",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        },
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::TargetGroup",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:targetgroup/shop-api-tg/73e2d6bc24d8a067",
+          "name": "shop-api-tg",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        }
+      ],
+      "started_at": "2026-12-07T18:20:00Z",
+      "ended_at": "2026-12-07T18:23:00Z",
+      "peak_error_rate_percent": 6.1,
+      "estimated_failed_requests": 140
+    },
+    "investigation_window": {
+      "start": "2026-12-07T17:22:00Z",
+      "end": "2026-12-07T18:24:30Z"
+    },
+    "timeline": [
+      {
+        "at": "2026-12-07T18:22:00Z",
+        "kind": "alarm_triggered",
+        "summary": "アラーム shop-prod-alb-target-5xx-high が ALARM になった",
+        "actor": "system",
+        "evidence_ids": [
+          "EV-1"
+        ]
+      },
+      {
+        "at": "2026-12-07T18:22:10Z",
+        "kind": "analysis_started",
+        "summary": "証拠の収集と分析を始めた",
+        "actor": "system",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-07T18:26:00Z",
+        "kind": "alarm_recovered",
+        "summary": "アラーム shop-prod-alb-target-5xx-high が OK に戻った",
+        "actor": "system",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-07T18:26:10Z",
+        "kind": "analysis_succeeded",
+        "summary": "原因を特定できなかった",
+        "actor": "ai",
+        "evidence_ids": [
+          "EV-2"
+        ]
+      },
+      {
+        "at": "2026-12-08T00:35:00Z",
+        "kind": "feedback_added",
+        "summary": "原因候補 C-1 を「正しい」と判定した",
+        "actor": "user",
+        "evidence_ids": []
+      },
+      {
+        "at": "2026-12-08T00:40:00Z",
+        "kind": "status_changed",
+        "summary": "状態を「対応中」から「解決済み」に変えた",
+        "actor": "user",
+        "evidence_ids": []
+      }
+    ],
+    "evidence": [
+      {
+        "id": "EV-1",
+        "type": "metric",
+        "title": "5xx が3分間だけ増加",
+        "summary": "03:20〜03:23 に限定的なスパイク。",
+        "source": "CloudWatch Metrics",
+        "observed_at": "2026-12-07T18:20:00Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#metricsV2",
+        "namespace": "AWS/ApplicationELB",
+        "metric_name": "HTTPCode_Target_5XX_Count",
+        "dimensions": {
+          "LoadBalancer": "app/shop-prod-alb/50dc6c495c0c9188"
+        },
+        "stat": "Sum",
+        "unit": "Count",
+        "datapoints": [
+          { "timestamp": "2026-12-07T18:15:00Z", "value": 0 },
+          { "timestamp": "2026-12-07T18:16:00Z", "value": 0 },
+          { "timestamp": "2026-12-07T18:17:00Z", "value": 1 },
+          { "timestamp": "2026-12-07T18:18:00Z", "value": 0 },
+          { "timestamp": "2026-12-07T18:19:00Z", "value": 0 },
+          { "timestamp": "2026-12-07T18:20:00Z", "value": 38 },
+          { "timestamp": "2026-12-07T18:21:00Z", "value": 63 },
+          { "timestamp": "2026-12-07T18:22:00Z", "value": 40 },
+          { "timestamp": "2026-12-07T18:23:00Z", "value": 2 },
+          { "timestamp": "2026-12-07T18:24:00Z", "value": 0 }
+        ]
+      },
+      {
+        "id": "EV-2",
+        "type": "log",
+        "title": "外部在庫APIへのタイムアウト",
+        "summary": "同時間帯に inventory API 呼び出しのタイムアウトが数十件。",
+        "source": "CloudWatch Logs",
+        "observed_at": "2026-12-07T18:20:12Z",
+        "console_url": "https://ap-northeast-1.console.aws.amazon.com/cloudwatch/home?region=ap-northeast-1#logsV2:logs-insights",
+        "log_group": "/ecs/shop-api",
+        "query": "fields @timestamp, @message | filter @message like /timeout/",
+        "lines": [
+          {
+            "timestamp": "2026-12-07T18:20:12Z",
+            "message": "WARN inventory client: ReadTimeout after 5000ms (GET /stock/8812)"
+          },
+          {
+            "timestamp": "2026-12-07T18:21:40Z",
+            "message": "ERROR GET /items/8812 500 upstream inventory timeout"
+          }
+        ]
+      }
+    ],
+    "analysis": {
+      "status": "succeeded",
+      "analyzer": "mock",
+      "model_id": null,
+      "started_at": "2026-12-07T18:22:10Z",
+      "finished_at": "2026-12-07T18:26:10Z",
+      "conclusion": "inconclusive",
+      "summary": "短時間の 5xx スパイク。在庫 API のタイムアウトが見られるが、原因と断定できる根拠は足りない。",
+      "cause_candidates": [
+        {
+          "id": "C-1",
+          "title": "外部在庫APIの一時的な遅延",
+          "description": "タイムアウトログはあるが、外部API側の状況を確認できる証拠がなく断定できない。",
+          "confidence": 0.35,
+          "likelihood": "possible",
+          "evidence_ids": [
+            "EV-1",
+            "EV-2"
+          ]
+        }
+      ],
+      "recommended_actions": [
+        {
+          "id": "A-1",
+          "title": "外部在庫APIのステータス・障害履歴を確認",
+          "description": "提供元のステータスページで同時間帯の障害有無を確認する。",
+          "priority": 1,
+          "risk": "read_only",
+          "related_cause_ids": [
+            "C-1"
+          ]
+        }
+      ],
+      "open_questions": [
+        "在庫 API の側で障害があったか"
+      ],
+      "error": null
+    },
+    "feedback": {
+      "cause_verdicts": [
+        {
+          "cause_id": "C-1",
+          "verdict": "correct",
+          "comment": "在庫 API の提供元に確認し、同じ時間帯の遅延を認める回答を得た",
+          "judged_at": "2026-12-08T00:35:00Z"
+        }
+      ],
+      "confirmed_root_cause": "在庫 API の提供元で起きた一時的な遅延"
+    },
+    "detected_at": "2026-12-07T18:22:00Z",
+    "created_at": "2026-12-07T18:22:03Z",
+    "updated_at": "2026-12-08T00:40:00Z",
+    "resolved_at": "2026-12-08T00:40:00Z"
+  },
+  {
+    "id": "01JF67M2X4B8C1D5E9F3TVGHJK",
+    "display_id": "INC-20261214-GHJK",
+    "schema_version": 1,
+    "version": 1,
+    "title": "ALB 5xx 増加 (admin-prod-alb)",
+    "status": "open",
+    "severity": "medium",
+    "scenario": "alb_5xx_increase",
+    "account_id": "123456789012",
+    "region": "ap-northeast-1",
+    "dedup_key": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:admin-prod-alb-target-5xx-high",
+    "trigger": {
+      "alarm_name": "admin-prod-alb-target-5xx-high",
+      "alarm_arn": "arn:aws:cloudwatch:ap-northeast-1:123456789012:alarm:admin-prod-alb-target-5xx-high",
+      "alarm_type": "metric",
+      "namespace": "AWS/ApplicationELB",
+      "metric_name": "HTTPCode_Target_5XX_Count",
+      "expression": null,
+      "threshold": 20,
+      "comparison": "GreaterThanThreshold",
+      "state_changed_at": "2026-12-14T00:41:00Z",
+      "reason": "Threshold Crossed: 1 datapoint [27.0 (14/12/26 00:40:00)] was greater than the threshold (20.0).",
+      "recovered_at": null
+    },
+    "impact": {
+      "summary": "調査前。影響範囲は未確定。",
+      "affected_resources": [
+        {
+          "resource_type": "AWS::ElasticLoadBalancingV2::LoadBalancer",
+          "resource_id": "arn:aws:elasticloadbalancing:ap-northeast-1:123456789012:loadbalancer/app/admin-prod-alb/1a2b3c4d5e6f7a8b",
+          "name": "admin-prod-alb",
+          "account_id": "123456789012",
+          "region": "ap-northeast-1"
+        }
+      ],
+      "started_at": "2026-12-14T00:40:00Z",
+      "ended_at": null,
+      "peak_error_rate_percent": null,
+      "estimated_failed_requests": null
+    },
+    "investigation_window": {
+      "start": "2026-12-13T23:41:00Z",
+      "end": null
+    },
+    "timeline": [
+      {
+        "at": "2026-12-14T00:41:00Z",
+        "kind": "alarm_triggered",
+        "summary": "アラーム admin-prod-alb-target-5xx-high が ALARM になった",
+        "actor": "system",
+        "evidence_ids": []
+      }
+    ],
+    "evidence": [],
+    "analysis": {
+      "status": "pending",
+      "analyzer": "mock",
+      "model_id": null,
+      "started_at": null,
+      "finished_at": null,
+      "conclusion": null,
+      "summary": null,
+      "cause_candidates": [],
+      "recommended_actions": [],
+      "open_questions": [],
+      "error": null
+    },
+    "feedback": {
+      "cause_verdicts": [],
+      "confirmed_root_cause": null
+    },
+    "detected_at": "2026-12-14T00:41:00Z",
+    "created_at": "2026-12-14T00:41:02Z",
+    "updated_at": "2026-12-14T00:41:02Z",
+    "resolved_at": null
+  }
+]
