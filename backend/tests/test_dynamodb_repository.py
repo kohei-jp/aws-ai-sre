@@ -100,6 +100,27 @@ def test_order_is_kept_when_only_some_times_have_a_fraction(
     assert found == ["7", "8", "9"]
 
 
+def test_page_cut_by_the_read_size_limit_has_a_next_token(
+    repository: DynamoDbIncidentRepository,
+) -> None:
+    """DynamoDB は 1 回に 1MB までしか返さない。件数が limit に届かなくても、続きを示す。"""
+    for number in range(8):
+        data = incident_data()
+        data |= {
+            "id": f"01JF3Q8Z5N6V7W8X9Y0ZABAAA{number}",
+            "display_id": f"INC-20261213-AAA{number}",
+            "title": "a" * 150 * 1024,
+        }
+        repository.create_incident(Incident.model_validate(data))
+    page = repository.list_incidents()
+    assert 0 < len(page.items) < 8
+    found = [item.id[-1] for item in page.items]
+    while page.next_token is not None:
+        page = repository.list_incidents(next_token=page.next_token)
+        found += [item.id[-1] for item in page.items]
+    assert found == list("76543210")
+
+
 def test_creating_the_same_id_twice_keeps_the_first(
     repository: DynamoDbIncidentRepository, incident: Incident
 ) -> None:
