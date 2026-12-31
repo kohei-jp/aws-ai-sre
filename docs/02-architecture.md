@@ -100,6 +100,9 @@ frontend/src/
   lib/types.ts                  # 生成型に画面で使う名前を付けて再エクスポート
   lib/format.ts                 # 日時や数値の表示形式
   lib/labels.ts                 # 列挙値の表示名
+  lib/incident-url.ts           # 画面の URL の組み立てと読み取り
+  lib/use-resource.ts           # 取得、更新、失敗の状態の管理
+  test/                         # テスト用の部品 (fetch の差し替え、データ)
 ```
 
 - **静的エクスポート (`output: "export"`) で S3 + CloudFront から配信する** ([decisions.md](decisions.md) D-13)。そのためデータはブラウザ側 (Client Component) で `src/lib/api.ts` 経由で取得し、Server Components でのデータ取得や API Routes は使わない。
