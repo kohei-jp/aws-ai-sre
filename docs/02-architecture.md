@@ -96,8 +96,10 @@ frontend/src/
     page.tsx                    # / → /incidents へリダイレクト
     incidents/page.tsx          # Incident 一覧
     incidents/detail/page.tsx   # Incident 詳細 (?id=... で指定)
+    auth/callback/page.tsx      # ログインの戻り先 (Step 2)
   components/                   # 表示部品 (ステータスバッジ、証拠カード、メトリクスグラフ等)
   lib/api.ts                    # API クライアント (API_BASE_URL)
+  lib/auth.ts                   # ログインとトークンの管理 (Step 2)
   lib/api-types.gen.ts          # OpenAPI から自動生成 (手で編集しない)
   lib/types.ts                  # 生成型に画面で使う名前を付けて再エクスポート
   lib/format.ts                 # 日時や数値の表示形式
@@ -121,7 +123,8 @@ frontend/src/
 | `AISRE_CORS_ORIGINS` | 1 | 許可するフロントエンドのオリジン |
 | `NEXT_PUBLIC_API_BASE_URL` (frontend) | 1 | API のベース URL (ビルド時に埋め込まれるため秘密値は入れない) |
 | `AISRE_INCIDENTS_TABLE_NAME` | 2 | DynamoDB テーブル名 |
-| `NEXT_PUBLIC_COGNITO_DOMAIN` (frontend) | 2 | ログイン画面の URL。空ならログインを求めない |
+| `NEXT_PUBLIC_COGNITO_ISSUER` (frontend) | 2 | トークンの発行元の URL。Cognito の 3 つがすべて空なら、ログインを求めない |
+| `NEXT_PUBLIC_COGNITO_DOMAIN` (frontend) | 2 | ログイン画面の URL |
 | `NEXT_PUBLIC_COGNITO_CLIENT_ID` (frontend) | 2 | Cognito のアプリクライアント ID |
 | `AISRE_BEDROCK_MODEL_ID` | 3 | Bedrock のモデル ID |
 | `AISRE_BEDROCK_REGION` | 3 | Bedrock のリージョン |
