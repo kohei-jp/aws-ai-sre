@@ -10,3 +10,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AISRE_", env_file=".env", extra="ignore")
 
     data_source: Literal["mock", "dynamodb"] = "mock"
+    # カンマ区切り。list 型にすると、環境変数に JSON で書く必要がある。
+    cors_origins: str = "http://localhost:3000"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

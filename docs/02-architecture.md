@@ -75,6 +75,7 @@ flowchart LR
 backend/app/
   main.py            # FastAPI ルーティング + Lambda handler (Mangum)
   config.py          # 環境変数 (AISRE_*) の読み込み
+  errors.py          # API のエラー形式と、例外からの変換
   models.py          # データモデル (Pydantic) ※唯一の正
   repositories/      # IncidentRepository (Protocol) と実装 (mock / dynamodb)
   collectors/        # Step 3: シナリオ別の証拠収集 (CloudWatch, CloudTrail, ELBv2 ...)
