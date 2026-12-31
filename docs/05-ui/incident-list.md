@@ -8,11 +8,12 @@
 Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 [すべて] [対応中] [影響収束] [解決済み]
 ------------------------------------------------------------------------
-重大度  状態      Incident                    原因候補 (AI の推定)     検知
-中      対応中    INC-20261214-GHJK           分析待ち                 12-14 09:41
-                  ALB 5xx 増加 (admin-prod-alb)
-緊急    対応中    INC-20261213-CDEF           [有力] 環境変数の設定漏れ 12-13 10:08
-                  ALB 5xx 増加 (shop-prod-alb)
+重大度  状態        Incident                      原因                         検知
+中      対応中      INC-20261214-GHJK             分析待ち                     12-14 09:41
+        未復旧      ALB 5xx 増加 (admin-prod-alb)                              経過 4 分
+                    発火 3 回 (最後 12-14 09:44)
+緊急    対応中      INC-20261213-CDEF             AI の推定                    12-13 10:08
+        復旧済み    ALB 5xx 増加 (shop-prod-alb)  [有力] 環境変数の設定漏れ    経過 23 時間 37 分
 ------------------------------------------------------------------------
                              [もっと見る]
 ```
@@ -24,19 +25,40 @@ Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 | 列 | フィールド |
 |---|---|
 | 重大度 | `severity` |
-| 状態 | `status` |
-| Incident | `display_id` と `title`。詳細画面へのリンクにする |
-| 原因候補 (AI の推定) | 下の表に従う |
-| 検知 | `detected_at` |
+| 状態 | `status` と、アラームの復旧 |
+| Incident | `display_id` と `title`。詳細画面へのリンクにする。再発していれば、発火の回数も出す |
+| 原因 | 下の表に従う |
+| 検知 | `detected_at` と、経過時間 |
 
-「原因候補」の列は、`analysis_status` と `conclusion` によって変わる。
+アラームの復旧:
+
+- `recovered_at` が null なら「未復旧」、値があれば「復旧済み」と表示する。
+- 「復旧済み」は、CloudWatch のアラームが `OK` に戻ったことを表す。`status` とは別に表示する。
+
+再発の表示:
+
+- `fired_count` が 2 以上なら、「発火 3 回」のように回数を表示する。隣に `last_fired_at` を出す。
+- 並び順は `detected_at` のままなので、再発しても上には動かない。回数の表示で気付けるようにする。
+
+経過時間:
+
+- `status` が `open` の行だけに、検知してからの時間を表示する。
+- 画面のデータを取得した時刻を基準に計算する。「更新」を押すまで変わらない。
+
+「原因」の列は、人が確定した根本原因があれば、それを優先する。
+
+| 条件 | 表示 |
+|---|---|
+| `confirmed_root_cause` がある | 「人が確定」と `confirmed_root_cause` |
+| ない | `analysis_status` と `conclusion` で決める (下の表) |
 
 | `analysis_status` | `conclusion` | 表示 |
 |---|---|---|
 | `pending` | null | 分析待ち |
 | `running` | null | 分析中 |
 | `failed` | null | 分析失敗 |
-| `succeeded` | `identified` | `top_cause_likelihood` の表示名と `top_cause` |
+| `not_supported` | null | 分析対象外 |
+| `succeeded` | `identified` | 「AI の推定」、`top_cause_likelihood` の表示名、`top_cause` |
 | `succeeded` | `inconclusive` | 原因不明 |
 
 `inconclusive` のときは、`top_cause` があっても一覧には表示しない。原因が特定できたように見えるためである。候補は詳細画面で確かめる。
@@ -75,7 +97,11 @@ Incident 一覧                       取得: 2026-12-14 09:45:00 JST [更新]
 
 - [ ] [テスト] Incident が、API の返した順に表示される
 - [ ] [テスト] 行のリンク先に `id` が付き、絞り込み中は `status` も付く
-- [ ] [テスト] 「原因候補」の列が、`analysis_status` と `conclusion` の表のとおりに表示される
+- [ ] [テスト] `recovered_at` の有無で、「未復旧」と「復旧済み」が変わる
+- [ ] [テスト] `fired_count` が 2 以上のときだけ、発火の回数と最後の発火時刻が表示される
+- [ ] [テスト] 経過時間が `open` の行だけに表示され、取得した時刻を基準に計算される
+- [ ] [テスト] 人が確定した根本原因があれば、AI の推定の代わりに表示される
+- [ ] [テスト] 確定した根本原因がなければ、「原因」の列が、`analysis_status` と `conclusion` の表のとおりに表示される
 - [ ] [テスト] `inconclusive` なら、`top_cause` があっても「原因不明」と表示される
 - [ ] [テスト] 状態を選ぶと、URL の `status` が変わり、その状態で取得し直す
 - [ ] [テスト] 絞り込みを変えた直後に、前の一覧が残らない
