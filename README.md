@@ -192,6 +192,7 @@ npm run dev
 | 変数 | 既定値 | 説明 |
 |---|---|---|
 | `AISRE_DATA_SOURCE` | `mock` | `mock` / `dynamodb` (Step 2) |
+| `AISRE_INCIDENTS_TABLE_NAME` | なし | DynamoDB のテーブル名。`AISRE_DATA_SOURCE` が `dynamodb` のとき必須 |
 | `AISRE_BEDROCK_MODEL_ID` | `anthropic.claude-opus-5-5` | Step 3 で使う Bedrock モデル ID |
 | `AISRE_BEDROCK_REGION` | `ap-northeast-1` | |
 | `AISRE_CORS_ORIGINS` | `http://localhost:3000` | |

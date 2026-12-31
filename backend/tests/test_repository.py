@@ -1,13 +1,19 @@
 """docs/04-api.md の並び順とページング、docs/02-architecture.md の切り替えを確かめる。"""
 
+import base64
+import json
+from collections.abc import Callable, Iterator
+
 import pytest
 from pydantic import ValidationError
 
 from app.config import Settings
 from app.models import Incident, IncidentStatus, IncidentSummary
 from app.repositories import IncidentRepository, InvalidNextTokenError, create_repository
+from app.repositories.dynamodb import DynamoDbIncidentRepository
 from app.repositories.mock import MockIncidentRepository
-from tests.factories import incident_data
+from tests.dynamodb import TABLE_NAME, fill, incidents_table
+from tests.factories import REGION, incident_data
 
 
 def make_incident(suffix: str, detected_at: str, status: str = "open") -> Incident:
@@ -32,9 +38,25 @@ INCIDENTS = [
 NEWEST_FIRST = ["AAA2", "AAA3", "AAA5", "AAA4", "AAA1"]
 
 
+Add = Callable[[Incident], IncidentRepository]
+
+
+@pytest.fixture(params=["mock", "dynamodb"])
+def repository_and_add(request: pytest.FixtureRequest) -> Iterator[tuple[IncidentRepository, Add]]:
+    """同じテストを両方の実装で動かす。2 つ目の値は、Incident を後から足す関数。"""
+    if request.param == "mock":
+        yield (
+            MockIncidentRepository(INCIDENTS),
+            lambda incident: MockIncidentRepository([*INCIDENTS, incident]),
+        )
+        return
+    with incidents_table() as table:
+        yield fill(table, INCIDENTS), lambda incident: fill(table, [incident])
+
+
 @pytest.fixture
-def repository() -> IncidentRepository:
-    return MockIncidentRepository(INCIDENTS)
+def repository(repository_and_add: tuple[IncidentRepository, Add]) -> IncidentRepository:
+    return repository_and_add[0]
 
 
 def suffixes(items: list[IncidentSummary]) -> list[str]:
@@ -83,16 +105,27 @@ def test_paging_with_status(repository: IncidentRepository) -> None:
 
 
 def test_new_incident_between_pages_causes_no_duplicate_or_gap(
-    repository: IncidentRepository,
+    repository_and_add: tuple[IncidentRepository, Add],
 ) -> None:
+    repository, add = repository_and_add
     first = repository.list_incidents(limit=2)
-    grown = MockIncidentRepository([*INCIDENTS, make_incident("AAA6", "05:00")])
+    grown = add(make_incident("AAA6", "05:00"))
     rest = grown.list_incidents(next_token=first.next_token)
     assert suffixes(first.items + rest.items) == NEWEST_FIRST
 
 
 @pytest.mark.parametrize("token", ["", "x", "日本語", "e30=", "bm90IGpzb24=", "gICA"])
 def test_unreadable_token_is_rejected(repository: IncidentRepository, token: str) -> None:
+    with pytest.raises(InvalidNextTokenError):
+        repository.list_incidents(next_token=token)
+
+
+@pytest.mark.parametrize("detected_at", ["0001-01-01T00:00:00+09:00", "9999-12-31T23:59:59-09:00"])
+def test_token_with_a_time_that_overflows_in_utc_is_rejected(
+    repository: IncidentRepository, detected_at: str
+) -> None:
+    position = {"status": None, "detected_at": detected_at, "id": INCIDENTS[0].id}
+    token = base64.urlsafe_b64encode(json.dumps(position).encode()).decode()
     with pytest.raises(InvalidNextTokenError):
         repository.list_incidents(next_token=token)
 
@@ -117,10 +150,23 @@ def test_mock_data_source_serves_the_mock_data(monkeypatch: pytest.MonkeyPatch) 
     assert len(create_repository(Settings()).list_incidents().items) == 4
 
 
-def test_dynamodb_data_source_does_not_fall_back_to_mock(monkeypatch: pytest.MonkeyPatch) -> None:
-    """DynamoDB の実装は Step 2 で作る。それまでは起動時に失敗させる。"""
+def test_dynamodb_data_source_reads_the_table(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("AISRE_DATA_SOURCE", "dynamodb")
-    with pytest.raises(NotImplementedError, match="dynamodb"):
+    monkeypatch.setenv("AISRE_INCIDENTS_TABLE_NAME", TABLE_NAME)
+    monkeypatch.delenv("AWS_DEFAULT_REGION", raising=False)
+    monkeypatch.setenv("AWS_REGION", REGION)
+    with incidents_table() as table:
+        fill(table, INCIDENTS)
+        repository = create_repository(Settings())
+        assert isinstance(repository, DynamoDbIncidentRepository)
+        assert suffixes(repository.list_incidents().items) == NEWEST_FIRST
+
+
+def test_dynamodb_data_source_without_a_table_name_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    """設定の漏れに起動時に気付けるようにする。"""
+    monkeypatch.setenv("AISRE_DATA_SOURCE", "dynamodb")
+    monkeypatch.delenv("AISRE_INCIDENTS_TABLE_NAME", raising=False)
+    with pytest.raises(ValueError, match="AISRE_INCIDENTS_TABLE_NAME"):
         create_repository(Settings())
 
 
