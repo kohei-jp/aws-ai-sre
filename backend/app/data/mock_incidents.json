@@ -22,7 +22,9 @@
       "comparison": "GreaterThanThreshold",
       "state_changed_at": "2026-12-13T01:08:00Z",
       "reason": "Threshold Crossed: 1 datapoint [412.0 (13/12/26 01:07:00)] was greater than the threshold (50.0).",
-      "recovered_at": null
+      "recovered_at": null,
+      "fired_count": 1,
+      "last_fired_at": "2026-12-13T01:08:00Z"
     },
     "impact": {
       "summary": "shop-api への全リクエストのうち最大18.4%が5xxで失敗。購入APIを中心にユーザー影響あり。",
@@ -64,6 +66,7 @@
         "kind": "change_detected",
         "summary": "ECS サービス shop-api がタスク定義 shop-api:42 に更新された",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": [
           "EV-2"
         ]
@@ -73,6 +76,7 @@
         "kind": "alarm_triggered",
         "summary": "アラーム shop-prod-alb-target-5xx-high が ALARM になった",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": [
           "EV-1"
         ]
@@ -82,6 +86,7 @@
         "kind": "analysis_started",
         "summary": "証拠の収集と分析を始めた",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -89,6 +94,7 @@
         "kind": "analysis_succeeded",
         "summary": "原因候補を 2 件提示した",
         "actor": "ai",
+        "actor_id": null,
         "evidence_ids": []
       }
     ],
@@ -299,7 +305,9 @@
       "comparison": "GreaterThanThreshold",
       "state_changed_at": "2026-12-11T12:14:00Z",
       "reason": "Threshold Crossed: 1 datapoint [96.0 (11/12/26 12:13:00)] was greater than the threshold (30.0).",
-      "recovered_at": "2026-12-11T12:32:00Z"
+      "recovered_at": "2026-12-11T12:32:00Z",
+      "fired_count": 1,
+      "last_fired_at": "2026-12-11T12:14:00Z"
     },
     "impact": {
       "summary": "ターゲット 4 台のうち 3 台が unhealthy になり、ALB が 502 を返した。セールによるアクセス増と重なった。",
@@ -341,6 +349,7 @@
         "kind": "alarm_triggered",
         "summary": "アラーム shop-prod-alb-elb-5xx-high が ALARM になった",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": [
           "EV-1"
         ]
@@ -350,6 +359,7 @@
         "kind": "analysis_started",
         "summary": "証拠の収集と分析を始めた",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -357,6 +367,7 @@
         "kind": "analysis_failed",
         "summary": "分析が失敗した。証拠の収集は終わっている",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -364,6 +375,7 @@
         "kind": "alarm_recovered",
         "summary": "アラーム shop-prod-alb-elb-5xx-high が OK に戻った",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -371,6 +383,7 @@
         "kind": "status_changed",
         "summary": "状態を「対応中」から「影響収束」に変えた",
         "actor": "user",
+        "actor_id": null,
         "evidence_ids": []
       }
     ],
@@ -541,7 +554,9 @@
       "comparison": "GreaterThanThreshold",
       "state_changed_at": "2026-12-07T18:22:00Z",
       "reason": "Threshold Crossed: 1 datapoint [63.0 (07/12/26 18:21:00)] was greater than the threshold (50.0).",
-      "recovered_at": "2026-12-07T18:26:00Z"
+      "recovered_at": "2026-12-07T18:26:00Z",
+      "fired_count": 1,
+      "last_fired_at": "2026-12-07T18:22:00Z"
     },
     "impact": {
       "summary": "約3分間、一部リクエストが 504/500 で失敗。自然回復。",
@@ -576,6 +591,7 @@
         "kind": "alarm_triggered",
         "summary": "アラーム shop-prod-alb-target-5xx-high が ALARM になった",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": [
           "EV-1"
         ]
@@ -585,6 +601,7 @@
         "kind": "analysis_started",
         "summary": "証拠の収集と分析を始めた",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -592,6 +609,7 @@
         "kind": "alarm_recovered",
         "summary": "アラーム shop-prod-alb-target-5xx-high が OK に戻った",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -599,6 +617,7 @@
         "kind": "analysis_succeeded",
         "summary": "原因を特定できなかった",
         "actor": "ai",
+        "actor_id": null,
         "evidence_ids": [
           "EV-2"
         ]
@@ -608,6 +627,7 @@
         "kind": "feedback_added",
         "summary": "原因候補 C-1 を「正しい」と判定した",
         "actor": "user",
+        "actor_id": null,
         "evidence_ids": []
       },
       {
@@ -615,6 +635,7 @@
         "kind": "status_changed",
         "summary": "状態を「対応中」から「解決済み」に変えた",
         "actor": "user",
+        "actor_id": null,
         "evidence_ids": []
       }
     ],
@@ -746,7 +767,9 @@
       "comparison": "GreaterThanThreshold",
       "state_changed_at": "2026-12-14T00:41:00Z",
       "reason": "Threshold Crossed: 1 datapoint [27.0 (14/12/26 00:40:00)] was greater than the threshold (20.0).",
-      "recovered_at": null
+      "recovered_at": null,
+      "fired_count": 1,
+      "last_fired_at": "2026-12-14T00:41:00Z"
     },
     "impact": {
       "summary": "調査前。影響範囲は未確定。",
@@ -774,6 +797,7 @@
         "kind": "alarm_triggered",
         "summary": "アラーム admin-prod-alb-target-5xx-high が ALARM になった",
         "actor": "system",
+        "actor_id": null,
         "evidence_ids": []
       }
     ],

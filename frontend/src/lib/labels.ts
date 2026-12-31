@@ -25,12 +25,14 @@ const analysisStatus: Record<AnalysisStatus, string> = {
   running: "分析中",
   succeeded: "分析完了",
   failed: "分析失敗",
+  not_supported: "分析対象外",
 };
 const alarmType: Record<AlarmType, string> = {
   metric: "メトリクス",
   metric_math: "計算式",
   anomaly_detection: "異常検知",
   composite: "複合",
+  log: "ログ",
 };
 const likelihood: Record<Likelihood, string> = {
   likely: "有力",

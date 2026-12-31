@@ -14,6 +14,7 @@ from tests.factories import (
     incident_data,
     incident_with_analysis,
     inconclusive_incident,
+    not_supported_incident,
     trigger_data,
 )
 
@@ -186,7 +187,7 @@ def test_display_id_that_does_not_match_is_invalid(display_id: str) -> None:
 # アラームの種類
 
 
-ALARM_TYPES = ["metric", "metric_math", "anomaly_detection", "composite"]
+ALARM_TYPES = ["metric", "metric_math", "anomaly_detection", "composite", "log"]
 ALARM_FIELDS = ["namespace", "metric_name", "expression", "threshold", "comparison"]
 
 
@@ -212,7 +213,75 @@ def test_alarm_type_with_wrong_fields_is_invalid(alarm_type: str, field: str) ->
     assert_invalid(data, message)
 
 
+# 発火の回数と時刻
+
+
+def test_alarm_that_fired_again_is_valid() -> None:
+    data = incident_data()
+    data["trigger"] |= {"fired_count": 3, "last_fired_at": "2026-12-13T01:40:00Z"}
+    assert_valid(data)
+
+
+def test_fired_count_of_zero_is_invalid() -> None:
+    data = incident_data()
+    data["trigger"]["fired_count"] = 0
+    assert_invalid(data, "trigger.fired_count")
+
+
+def test_last_fired_at_before_the_first_alarm_is_invalid() -> None:
+    data = incident_data()
+    data["trigger"]["last_fired_at"] = "2026-12-13T01:07:59Z"
+    assert_invalid(data, "last_fired_at must not be before state_changed_at")
+
+
+@pytest.mark.parametrize("field", ["fired_count", "last_fired_at"])
+def test_alarm_without_firing_record_is_invalid(field: str) -> None:
+    data = incident_data()
+    del data["trigger"][field]
+    assert_invalid(data, f"trigger.{field}")
+
+
+# 操作した人
+
+
+@pytest.mark.parametrize("actor_id", ["00000000-0000-4000-8000-000000000002", None])
+def test_user_event_may_have_an_actor_id(actor_id: str | None) -> None:
+    data = incident_data()
+    data["timeline"][0] |= {"actor": "user", "actor_id": actor_id}
+    assert_valid(data)
+
+
+@pytest.mark.parametrize("actor", ["system", "ai"])
+def test_actor_id_of_a_non_user_is_invalid(actor: str) -> None:
+    data = incident_data()
+    data["timeline"][0] |= {"actor": actor, "actor_id": "someone"}
+    assert_invalid(data, f"actor_id must be null when actor is {actor}")
+
+
 # 状態の組み合わせ
+
+
+def test_other_scenario_with_unsupported_analysis_is_valid() -> None:
+    assert_valid(not_supported_incident())
+
+
+@pytest.mark.parametrize("status", ["pending", "running", "succeeded", "failed"])
+def test_other_scenario_with_analysis_is_invalid(status: str) -> None:
+    data = incident_data() if status == "succeeded" else incident_with_analysis(status)
+    data["scenario"] = "other"
+    assert_invalid(data, "scenario other and analysis status not_supported must go together")
+
+
+def test_unsupported_analysis_of_a_known_scenario_is_invalid() -> None:
+    data = not_supported_incident()
+    data["scenario"] = "alb_5xx_increase"
+    assert_invalid(data, "scenario other and analysis status not_supported must go together")
+
+
+def test_window_end_while_not_supported_is_invalid() -> None:
+    data = not_supported_incident()
+    data["investigation_window"]["end"] = "2026-12-13T01:10:00Z"
+    assert_invalid(data, "investigation_window.end must be null when analysis is not_supported")
 
 
 @pytest.mark.parametrize("status", ["pending", "running", "failed"])
@@ -228,7 +297,7 @@ def test_analysis_that_has_not_succeeded_is_valid(status: str) -> None:
         ("cause_candidates", [cause_data("C-1")]),
     ],
 )
-@pytest.mark.parametrize("status", ["pending", "running", "failed"])
+@pytest.mark.parametrize("status", ["pending", "running", "failed", "not_supported"])
 def test_result_before_success_is_invalid(status: str, field: str, value: Any) -> None:
     data = incident_with_analysis(status)
     data["analysis"][field] = value
@@ -242,7 +311,7 @@ def test_success_without_result_is_invalid(field: str) -> None:
     assert_invalid(data, f"{field} is required when status is succeeded")
 
 
-@pytest.mark.parametrize("status", ["pending", "running"])
+@pytest.mark.parametrize("status", ["pending", "running", "not_supported"])
 def test_error_before_failure_is_invalid(status: str) -> None:
     data = incident_with_analysis(status)
     data["analysis"]["error"] = "Timed out"
@@ -326,9 +395,27 @@ def test_summary_has_only_the_listed_fields() -> None:
         "conclusion": "identified",
         "top_cause": "title of C-1",
         "top_cause_likelihood": "likely",
+        "recovered_at": None,
+        "fired_count": 1,
+        "last_fired_at": "2026-12-13T01:08:00Z",
+        "confirmed_root_cause": None,
         "detected_at": "2026-12-13T01:08:00Z",
         "updated_at": "2026-12-13T03:00:00Z",
     }
+
+
+def test_summary_shows_recurrence_and_the_confirmed_cause() -> None:
+    data = incident_data()
+    values = {
+        "recovered_at": "2026-12-13T02:00:00Z",
+        "fired_count": 3,
+        "last_fired_at": "2026-12-13T01:40:00Z",
+    }
+    data["trigger"] |= values
+    data["feedback"]["confirmed_root_cause"] = "confirmed cause"
+    expected = values | {"confirmed_root_cause": "confirmed cause"}
+    summary = summarize(data)
+    assert {field: summary[field] for field in expected} == expected
 
 
 def test_top_cause_is_likely_even_if_possible_has_higher_confidence() -> None:
