@@ -1,6 +1,7 @@
 """DynamoDB に保存する実装。テーブルの形は docs/06-infrastructure.md「DynamoDB」。"""
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -24,6 +25,17 @@ _ULID = TypeAdapter(Ulid)
 
 class VersionConflictError(Exception):
     """読んだ後に、別の処理が同じ Incident を書き換えていた。"""
+
+
+@dataclass(frozen=True)
+class AlarmRecord:
+    """アラームごとの控え。イベントの重複と、順序の入れ替わりを見分けるために使う。"""
+
+    alarm_arn: str
+    incident_id: str | None = None
+    last_ok_at: datetime | None = None
+    # 保存済みの version。0 は、まだ保存されていないことを表す。
+    version: int = 0
 
 
 class IncidentTooLargeError(ValueError):
@@ -116,6 +128,18 @@ class DynamoDbIncidentRepository:
         updated = incident.model_copy(update={"version": incident.version + 1})
         self._put(updated, expected_version=incident.version)
         return updated
+
+    def get_alarm_record(self, alarm_arn: str) -> AlarmRecord:
+        raise NotImplementedError
+
+    def save_alarm(
+        self,
+        record: AlarmRecord,
+        *,
+        create: Incident | None = None,
+        update: Incident | None = None,
+    ) -> None:
+        raise NotImplementedError
 
     def _put(self, incident: Incident, *, expected_version: int | None) -> None:
         """expected_version が None なら、まだ保存されていない場合だけ書き込む。"""
