@@ -80,15 +80,15 @@ export interface components {
             alarm_arn: string;
             alarm_type: components["schemas"]["AlarmType"];
             /** Namespace */
-            namespace?: string | null;
+            namespace: string | null;
             /** Metric Name */
-            metric_name?: string | null;
+            metric_name: string | null;
             /** Expression */
-            expression?: string | null;
+            expression: string | null;
             /** Threshold */
-            threshold?: number | null;
+            threshold: number | null;
             /** Comparison */
-            comparison?: string | null;
+            comparison: string | null;
             /**
              * State Changed At
              * Format: date-time
@@ -97,7 +97,7 @@ export interface components {
             /** Reason */
             reason: string;
             /** Recovered At */
-            recovered_at?: string | null;
+            recovered_at: string | null;
         };
         /**
          * AlarmType
@@ -112,14 +112,14 @@ export interface components {
             status: components["schemas"]["AnalysisStatus"];
             analyzer: components["schemas"]["Analyzer"];
             /** Model Id */
-            model_id?: string | null;
+            model_id: string | null;
             /** Started At */
-            started_at?: string | null;
+            started_at: string | null;
             /** Finished At */
-            finished_at?: string | null;
-            conclusion?: components["schemas"]["Conclusion"] | null;
+            finished_at: string | null;
+            conclusion: components["schemas"]["Conclusion"] | null;
             /** Summary */
-            summary?: string | null;
+            summary: string | null;
             /** Cause Candidates */
             cause_candidates: components["schemas"]["CauseCandidate"][];
             /** Recommended Actions */
@@ -127,7 +127,7 @@ export interface components {
             /** Open Questions */
             open_questions: string[];
             /** Error */
-            error?: string | null;
+            error: string | null;
         };
         /**
          * AnalysisStatus
@@ -172,7 +172,7 @@ export interface components {
             cause_id: string;
             verdict: components["schemas"]["Verdict"];
             /** Comment */
-            comment?: string | null;
+            comment: string | null;
             /**
              * Judged At
              * Format: date-time
@@ -198,7 +198,7 @@ export interface components {
              */
             observed_at: string;
             /** Console Url */
-            console_url?: string | null;
+            console_url: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -215,7 +215,7 @@ export interface components {
             /** Resources */
             resources: string[];
             /** Request Parameters */
-            request_parameters?: {
+            request_parameters: {
                 [key: string]: components["schemas"]["JsonValue"];
             } | null;
         };
@@ -247,7 +247,7 @@ export interface components {
             /** Cause Verdicts */
             cause_verdicts: components["schemas"]["CauseVerdict"][];
             /** Confirmed Root Cause */
-            confirmed_root_cause?: string | null;
+            confirmed_root_cause: string | null;
         };
         /** Health */
         Health: {
@@ -268,11 +268,11 @@ export interface components {
              */
             started_at: string;
             /** Ended At */
-            ended_at?: string | null;
+            ended_at: string | null;
             /** Peak Error Rate Percent */
-            peak_error_rate_percent?: number | null;
+            peak_error_rate_percent: number | null;
             /** Estimated Failed Requests */
-            estimated_failed_requests?: number | null;
+            estimated_failed_requests: number | null;
         };
         /** Incident */
         Incident: {
@@ -320,7 +320,7 @@ export interface components {
              */
             updated_at: string;
             /** Resolved At */
-            resolved_at?: string | null;
+            resolved_at: string | null;
         };
         /**
          * IncidentPage
@@ -378,7 +378,7 @@ export interface components {
              */
             start: string;
             /** End */
-            end?: string | null;
+            end: string | null;
         };
         JsonValue: unknown;
         /**
@@ -403,7 +403,7 @@ export interface components {
              */
             observed_at: string;
             /** Console Url */
-            console_url?: string | null;
+            console_url: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -412,7 +412,7 @@ export interface components {
             /** Log Group */
             log_group: string;
             /** Query */
-            query?: string | null;
+            query: string | null;
             /** Lines */
             lines: components["schemas"]["LogLine"][];
         };
@@ -452,7 +452,7 @@ export interface components {
              */
             observed_at: string;
             /** Console Url */
-            console_url?: string | null;
+            console_url: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
@@ -469,7 +469,7 @@ export interface components {
             /** Stat */
             stat: string;
             /** Unit */
-            unit?: string | null;
+            unit: string | null;
             /** Datapoints */
             datapoints: components["schemas"]["MetricDatapoint"][];
         };
@@ -506,7 +506,7 @@ export interface components {
              */
             observed_at: string;
             /** Console Url */
-            console_url?: string | null;
+            console_url: string | null;
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}

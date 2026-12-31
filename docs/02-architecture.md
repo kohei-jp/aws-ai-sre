@@ -98,6 +98,8 @@ frontend/src/
   lib/api.ts                    # API クライアント (API_BASE_URL)
   lib/api-types.gen.ts          # OpenAPI から自動生成 (手で編集しない)
   lib/types.ts                  # 生成型に画面で使う名前を付けて再エクスポート
+  lib/format.ts                 # 日時や数値の表示形式
+  lib/labels.ts                 # 列挙値の表示名
 ```
 
 - **静的エクスポート (`output: "export"`) で S3 + CloudFront から配信する** ([decisions.md](decisions.md) D-13)。そのためデータはブラウザ側 (Client Component) で `src/lib/api.ts` 経由で取得し、Server Components でのデータ取得や API Routes は使わない。
