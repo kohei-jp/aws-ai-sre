@@ -86,6 +86,12 @@ describe("画面の全体", () => {
     expect(document.title).toBe("INC-20261213-CDEF ALB 5xx 増加 (shop-prod-alb) | AWS AI SRE");
   });
 
+  it("Incident が見つからないときも、画面の名前をタブ名にする", () => {
+    document.title = "別の画面";
+    open("");
+    expect(document.title).toBe("Incident 詳細 | AWS AI SRE");
+  });
+
   it("見出しに状態、番号、タイトル、検知時刻を表示する", async () => {
     await show(makeIncident());
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(

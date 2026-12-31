@@ -3,7 +3,7 @@ import { formatCount, formatDateTime, formatPercent } from "@/lib/format";
 import { labelOf } from "@/lib/labels";
 import type { Incident } from "@/lib/types";
 
-import { Fields, IdLinks, Muted, PANEL, Section } from "./parts";
+import { alarmFields, Fields, IdLinks, JUMP_TARGET, Muted, PANEL, Section } from "./parts";
 
 export function ImpactSection({ incident }: { incident: Incident }) {
   const { impact, trigger } = incident;
@@ -49,7 +49,12 @@ export function ActionsSection({ incident }: { incident: Incident }) {
       )}
       <ol className="space-y-3">
         {actions.map((action) => (
-          <li key={action.id} className={`${PANEL} space-y-2`}>
+          <li
+            key={action.id}
+            id={action.id}
+            tabIndex={-1}
+            className={`${PANEL} ${JUMP_TARGET} space-y-2`}
+          >
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs text-slate-600">{action.id}</span>
               <Badge kind="risk" value={action.risk} />
@@ -91,20 +96,13 @@ export function TimelineSection({ incident }: { incident: Incident }) {
 
 export function InvestigationSection({ incident }: { incident: Incident }) {
   const { trigger, analysis, investigation_window: window } = incident;
-  const metric = [trigger.namespace, trigger.metric_name].filter((name) => name !== null);
   const end = window.end === null ? "未確定" : formatDateTime(window.end);
   return (
     <Section title="調査の情報">
       <div className={PANEL}>
         <Fields
           items={{
-            アラーム名: trigger.alarm_name,
-            アラームの種類: labelOf("alarmType", trigger.alarm_type),
-            メトリクス: metric.join(" ") || null,
-            式: trigger.expression,
-            しきい値: formatCount(trigger.threshold),
-            比較方法: trigger.comparison,
-            発火の理由: trigger.reason,
+            ...alarmFields(trigger),
             調査した時間の範囲: `${formatDateTime(window.start)} 〜 ${end}`,
             分析の方法: analysis.analyzer,
             "モデル ID": analysis.model_id,

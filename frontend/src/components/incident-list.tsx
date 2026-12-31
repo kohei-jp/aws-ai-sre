@@ -77,6 +77,7 @@ function IncidentList({ status }: { status?: IncidentStatus }) {
           <RefreshBar
             fetchedAt={list.fetchedAt}
             failed={list.failed !== null}
+            loading={list.loading}
             onRefresh={list.refresh}
           />
         )}

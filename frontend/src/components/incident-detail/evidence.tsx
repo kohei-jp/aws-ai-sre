@@ -2,7 +2,7 @@ import { formatCount, formatDateTime } from "@/lib/format";
 import type { Evidence, Incident, MetricEvidence } from "@/lib/types";
 
 import { MetricChart } from "./metric-chart";
-import { Fields, Muted, PANEL, Section } from "./parts";
+import { Fields, JUMP_TARGET, Muted, PANEL, Section } from "./parts";
 
 // 折り返さず、カードの中だけを横にスクロールさせる。
 const CODE = "max-w-full overflow-x-auto rounded bg-slate-100 p-3 font-mono text-xs";
@@ -25,10 +25,7 @@ export function EvidenceSection({ incident }: { incident: Incident }) {
 function EvidenceCard({ evidence, alarmAt }: { evidence: Evidence; alarmAt: string }) {
   const { console_url: consoleUrl } = evidence;
   return (
-    <article
-      id={evidence.id}
-      className={`${PANEL} scroll-mt-4 space-y-3 target:ring-2 target:ring-blue-700`}
-    >
+    <article id={evidence.id} tabIndex={-1} className={`${PANEL} ${JUMP_TARGET} space-y-3`}>
       <div>
         <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-mono text-xs text-slate-600">{evidence.id}</span>
