@@ -37,12 +37,21 @@ export function FetchError({ onRetry }: { onRetry: () => void }) {
 }
 
 /** 表示中のデータの取得時刻と「更新」。古い情報だと気付けるように並べて置く。 */
-export function RefreshBar(props: { fetchedAt: string; failed: boolean; onRefresh: () => void }) {
+export function RefreshBar(props: {
+  fetchedAt: string;
+  failed: boolean;
+  loading: boolean;
+  onRefresh: () => void;
+}) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       {props.failed && <FetchErrorText />}
       <p className="text-sm text-slate-600">取得: {formatDateTime(props.fetchedAt)}</p>
-      <Button label="更新" onClick={props.onRefresh} />
+      <Button
+        label={props.loading ? "更新中" : "更新"}
+        onClick={props.onRefresh}
+        disabled={props.loading}
+      />
     </div>
   );
 }

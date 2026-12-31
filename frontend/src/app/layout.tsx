@@ -1,10 +1,9 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 import "./globals.css";
 
-export const metadata: Metadata = { title: "AWS AI SRE" };
+// タブ名は画面ごとに <title> で付ける。ここの metadata で付けると、画面の側の名前が使われない。
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

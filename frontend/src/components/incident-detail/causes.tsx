@@ -3,7 +3,7 @@ import { formatDateTime } from "@/lib/format";
 import { labelOf } from "@/lib/labels";
 import type { Analysis, CauseCandidate, CauseVerdict, Incident } from "@/lib/types";
 
-import { IdLinks, Muted, PANEL, Section } from "./parts";
+import { IdLinks, JUMP_TARGET, Muted, PANEL, Section } from "./parts";
 
 export function Causes({ incident }: { incident: Incident }) {
   const { analysis, evidence, feedback } = incident;
@@ -69,7 +69,9 @@ function AnalysisResult({ analysis, hasEvidence }: { analysis: Analysis; hasEvid
     case "succeeded":
       return (
         <div>
-          {analysis.conclusion === "inconclusive" && <p className="font-semibold">原因不明</p>}
+          {analysis.conclusion === "inconclusive" && (
+            <p className="font-semibold">AI の結論: 原因不明</p>
+          )}
           <p className="wrap-anywhere">{analysis.summary}</p>
         </div>
       );
@@ -81,7 +83,7 @@ function AnalysisResult({ analysis, hasEvidence }: { analysis: Analysis; hasEvid
 
 function CauseCard({ cause, verdicts }: { cause: CauseCandidate; verdicts: CauseVerdict[] }) {
   return (
-    <div id={cause.id} className={`${PANEL} scroll-mt-4 space-y-2`}>
+    <div id={cause.id} tabIndex={-1} className={`${PANEL} ${JUMP_TARGET} space-y-2`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-mono text-xs text-slate-600">{cause.id}</span>
         <Badge kind="likelihood" value={cause.likelihood} />

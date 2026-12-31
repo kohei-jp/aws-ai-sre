@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Incident } from "@/lib/types";
 import { stubFetch } from "@/test/fetch";
@@ -55,6 +55,10 @@ beforeEach(() => {
   requests = stubFetch();
 });
 
+afterEach(() => {
+  window.location.hash = "";
+});
+
 // docs/05-ui/incident-detail.md
 describe("画面の全体", () => {
   it("設計書の順に節を並べる", async () => {
@@ -67,6 +71,25 @@ describe("画面の全体", () => {
       "タイムライン",
       "調査の情報",
     ]);
+  });
+
+  it("要点を、影響より前に置く", async () => {
+    await show(makeIncident());
+    const names = screen.getAllByRole("region").map((region) => region.getAttribute("aria-label"));
+    expect(names.slice(0, 2)).toEqual(["要点", "影響"]);
+  });
+
+  it("タブ名に番号とタイトルを入れる", async () => {
+    open();
+    expect(document.title).toBe("Incident 詳細 | AWS AI SRE");
+    await request(0).respond(makeIncident());
+    expect(document.title).toBe("INC-20261213-CDEF ALB 5xx 増加 (shop-prod-alb) | AWS AI SRE");
+  });
+
+  it("Incident が見つからないときも、画面の名前をタブ名にする", () => {
+    document.title = "別の画面";
+    open("");
+    expect(document.title).toBe("Incident 詳細 | AWS AI SRE");
   });
 
   it("見出しに状態、番号、タイトル、検知時刻を表示する", async () => {
@@ -138,6 +161,14 @@ describe("取得の状態", () => {
     expect(screen.getByRole("region", { name: "影響" })).toBeVisible();
   });
 
+  it("「更新」の取得中は「更新中」と表示し、押せないようにする", async () => {
+    await show(makeIncident());
+    await click("更新");
+    expect(screen.getByRole("button", { name: "更新中" })).toBeDisabled();
+    await request(1).disconnect();
+    expect(screen.getByRole("button", { name: "更新" })).toBeEnabled();
+  });
+
   it("「更新」で内容が新しくなる", async () => {
     await show(makeIncident());
     await click("更新");
@@ -149,6 +180,76 @@ describe("取得の状態", () => {
     await show(makeIncident());
     expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["更新"]);
   });
+});
+
+// docs/05-ui/incident-detail.md「要点」
+describe("要点", () => {
+  const CAUSE = "原因候補 (AI の推定)";
+  const ACTION = "最初にやること";
+
+  it("先頭の原因候補と推奨対応を表示し、それぞれへリンクする", async () => {
+    await show(makeIncident());
+    const highlights = section("要点");
+    expect(field(highlights, CAUSE)).toContain("有力");
+    expect(field(highlights, ACTION)).toContain("確認のみ");
+    for (const [name, id] of [
+      ["環境変数の設定漏れ", "C-1"],
+      ["差分を確認する", "A-1"],
+    ] as const) {
+      expect(highlights.getByRole("link", { name })).toHaveAttribute("href", `#${id}`);
+      expect(card(id).getByText(name)).toBeVisible();
+    }
+    expect(highlights.queryByText("アラーム名")).not.toBeInTheDocument();
+  });
+
+  it("否定された候補は、先頭にあっても表示しない", async () => {
+    const [likely, , ruledOut] = makeIncident().analysis.cause_candidates;
+    await show(withAnalysis({ cause_candidates: [ruledOut!, likely!] }));
+    expect(field(section("要点"), CAUSE)).toContain("環境変数の設定漏れ");
+  });
+
+  it("否定されていない候補がなければ — と表示する", async () => {
+    await show(withAnalysis({ cause_candidates: [makeIncident().analysis.cause_candidates[2]!] }));
+    expect(field(section("要点"), CAUSE)).toBe("—");
+  });
+
+  it("inconclusive なら、候補の名前を出さずに「原因不明」と表示する", async () => {
+    await show(withAnalysis({ conclusion: "inconclusive" }));
+    expect(field(section("要点"), CAUSE)).toBe("原因不明");
+  });
+
+  it("人が確定した根本原因があれば、原因候補の代わりに表示する", async () => {
+    await show(
+      makeIncident({ feedback: { cause_verdicts: [], confirmed_root_cause: "環境変数の削除" } }),
+    );
+    expect(field(section("要点"), "人が確定した根本原因")).toBe("環境変数の削除");
+    expect(section("要点").queryByText(CAUSE)).not.toBeInTheDocument();
+  });
+
+  it.each<[string, Incident]>([
+    ["推奨対応が 0 件", withAnalysis({ recommended_actions: [] })],
+    ["解決済み", makeIncident({ status: "resolved" })],
+  ])("%sなら「最初にやること」を表示しない", async (_name, incident) => {
+    await show(incident);
+    expect(section("要点").getByText(CAUSE)).toBeVisible();
+    expect(section("要点").queryByText(ACTION)).not.toBeInTheDocument();
+  });
+
+  it.each(["pending", "running", "failed"] as const)(
+    "分析が %s なら、アラームの情報を表示する",
+    async (status) => {
+      await show(makeUnanalyzedIncident(status));
+      const highlights = section("要点");
+      expect(field(highlights, "アラーム名")).toBe("shop-prod-alb-5xx");
+      expect(field(highlights, "メトリクス")).toBe("AWS/ApplicationELB HTTPCode_Target_5XX_Count");
+      expect(field(highlights, "しきい値")).toBe("50");
+      expect(field(highlights, "比較方法")).toBe("GreaterThanThreshold");
+      expect(field(highlights, "発火の理由 (文中の時刻は UTC)")).toBe("Threshold Crossed");
+      for (const text of ["式", CAUSE, ACTION]) {
+        expect(highlights.queryByText(text)).not.toBeInTheDocument();
+      }
+    },
+  );
 });
 
 describe("影響", () => {
@@ -209,24 +310,24 @@ describe("原因候補", () => {
     const causes = section("原因候補");
     expect(causes.getByText("デプロイが原因の可能性が高い")).toBeVisible();
     expect(causes.getByText(NOTE)).toBeVisible();
-    expect(causes.queryByText("原因不明")).not.toBeInTheDocument();
+    expect(causes.queryByText(/原因不明/)).not.toBeInTheDocument();
     const first = card("C-1");
     for (const text of ["環境変数の設定漏れ", "新しいタスクで例外が出ている", "有力"]) {
       expect(first.getByText(text)).toBeVisible();
     }
   });
 
-  it("inconclusive なら、原因不明、要約、原因候補を表示する", async () => {
+  it("inconclusive なら、AI の結論が原因不明だと示し、要約と原因候補を表示する", async () => {
     await show(withAnalysis({ conclusion: "inconclusive" }));
     const causes = section("原因候補");
-    expect(causes.getByText("原因不明")).toBeVisible();
+    expect(causes.getByText("AI の結論: 原因不明")).toBeVisible();
     expect(causes.getByText("デプロイが原因の可能性が高い")).toBeVisible();
     expect(causes.getByText("環境変数の設定漏れ")).toBeVisible();
   });
 
   it("候補が 0 件なら、注記を表示しない", async () => {
     await show(withAnalysis({ conclusion: "inconclusive", cause_candidates: [] }));
-    expect(section("原因候補").getByText("原因不明")).toBeVisible();
+    expect(section("原因候補").getByText("AI の結論: 原因不明")).toBeVisible();
     expect(section("原因候補").queryByText(NOTE)).not.toBeInTheDocument();
   });
 
@@ -357,6 +458,28 @@ describe("証拠", () => {
   it("0 件なら、その旨を表示する", async () => {
     await show(makeUnanalyzedIncident("pending", { evidence: [], timeline: [] }));
     expect(section("証拠").getByText("証拠はまだありません")).toBeVisible();
+  });
+
+  it("証拠 ID が付いた URL を開くと、読み込みの後にその証拠へ移動する", async () => {
+    // jsdom には scrollIntoView がない。
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id);
+    };
+    window.location.hash = "#EV-3";
+    await show(makeIncident());
+    expect(scrolled).toEqual(["EV-3"]);
+    expect(document.getElementById("EV-3")).toHaveFocus();
+    // 読んでいる途中で「更新」しても、位置を動かさない。
+    await click("更新");
+    await request(1).respond(makeIncident());
+    expect(scrolled).toEqual(["EV-3"]);
+  });
+
+  it("URL の # 以降が画面内の ID でなければ、移動しない", async () => {
+    window.location.hash = "#EV-99";
+    await show(makeIncident());
+    expect(document.body).toHaveFocus();
   });
 
   it("メトリクスは、グラフと項目を表示する", async () => {
@@ -505,7 +628,7 @@ describe("調査の情報", () => {
       式: "—",
       しきい値: "50",
       比較方法: "GreaterThanThreshold",
-      発火の理由: "Threshold Crossed",
+      "発火の理由 (文中の時刻は UTC)": "Threshold Crossed",
       調査した時間の範囲: "2026-12-13 09:08:00 JST 〜 2026-12-13 10:10:00 JST",
       分析の方法: "mock",
       "モデル ID": "—",
