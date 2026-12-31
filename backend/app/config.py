@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="AISRE_", env_file=".env", extra="ignore")
 
     data_source: Literal["mock", "dynamodb"] = "mock"
+    # data_source が dynamodb のとき必須。
+    incidents_table_name: str | None = None
     # カンマ区切り。list 型にすると、環境変数に JSON で書く必要がある。
     cors_origins: str = "http://localhost:3000"
 
