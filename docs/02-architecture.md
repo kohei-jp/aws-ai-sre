@@ -2,7 +2,7 @@
 
 ## 全体構成 (MVP 完成形: Step 3)
 
-AWS リソースの詳細と IAM は [06. インフラ・IAM](06-infrastructure.md) で定める。
+AWS リソースの詳細と IAM は [06. インフラ](06-infrastructure.md) で定める。
 
 ```mermaid
 flowchart LR
@@ -54,7 +54,7 @@ flowchart LR
 - SAM で API Lambda / ingest Lambda / DynamoDB / EventBridge ルールをデプロイ。
 - `AISRE_DATA_SOURCE=dynamodb` で API のデータソースを切り替える。
 - ingest は Alarm イベントから Incident を作成する。初期値は `status=open` とする。`analysis.status` は、ALB 5xx なら `pending`、それ以外は `not_supported` とする。
-- 同じアラームの対応中の Incident があれば、`timeline` に追記する。条件は [06. インフラ・IAM](06-infrastructure.md#重複と再発) に従う。
+- 同じアラームの対応中の Incident があれば、`timeline` に追記する。条件は [06. インフラ](06-infrastructure.md#重複と再発) に従う。
 - Step 2 の ingest は、証拠の収集と分析を行わない。
 
 #### メール通知
@@ -63,7 +63,7 @@ flowchart LR
 - SNS のトピックは SAM で作る。送信先のメールアドレスは SAM パラメータで渡し、リポジトリに書かない。
 - 監視対象のアラームに SNS を設定する作業は、人が行う。本システムは既存のアラームを変更しない。
 - メールの本文は SNS の標準の形式とする。分析の結果は載せない。
-- 発火と復旧の両方で通知する ([06. インフラ・IAM](06-infrastructure.md#メール通知))。
+- 発火と復旧の両方で通知する ([06. インフラ](06-infrastructure.md#メール通知))。
 
 ### Step 3: 証拠収集 + AI 分析
 

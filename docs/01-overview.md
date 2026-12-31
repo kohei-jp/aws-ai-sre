@@ -45,7 +45,7 @@ CloudWatch などの AWS 運用データを AI が横断的に調査し、**障�
 | Step | 内容 | 主な成果物 | 着手前に追加する設計書 |
 |---|---|---|---|
 | 1 | ローカル画面 + 疑似 Incident | Next.js 画面、FastAPI モック API、データモデル | 01〜05 |
-| 2 | AWS イベント自動取込 + メール通知 | EventBridge → Lambda → DynamoDB、SNS のメール通知、SAM デプロイ | 06 インフラ・IAM |
+| 2 | AWS イベント自動取込 + メール通知 | EventBridge → Lambda → DynamoDB、SNS のメール通知、SAM デプロイ | 06 インフラ |
 | 3 | 証拠収集 + AI 分析 | CloudWatch / CloudTrail 収集、Bedrock 分析 | 07 AI 分析 |
 | 4 | 承認付き復旧機能 | Runbook、承認フロー | (MVP 対象外) |
 

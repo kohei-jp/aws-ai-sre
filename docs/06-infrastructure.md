@@ -1,4 +1,4 @@
-# 06. インフラ・IAM
+# 06. インフラ
 
 本書は、Step 2 で AWS に作るものと、その動きを定める。対象は、アラームの取込、メール通知、API と画面の公開である。
 
@@ -12,23 +12,115 @@
 4. **監視対象の AWS リソースは変更しない。** 権限は参照だけにする。
 5. **使わない間は、ほとんど費用がかからない。** 常時課金のサーバーは置かない。
 
-## 全体像
+## インフラ構成図
+
+矢印は、要求やデータの流れる向きを示す。色は次の 3 つに分ける。
+
+- 青: Step 2 で作るもの
+- 黄: Step 3 で追加するもの。枠と線は破線にする
+- 白: 監視対象 (既存) と利用者
 
 ```mermaid
-flowchart LR
-  ALARM[CloudWatch Alarm] -->|発火・復旧| SNS[SNS トピック]
-  SNS -->|メール| USER[オンコールエンジニア]
-  ALARM -->|状態変化イベント| EB[EventBridge ルール]
-  EB --> ING[Lambda: ingest]
-  ING --> DDB[(DynamoDB)]
-  ING -.失敗.-> DLQ[SQS: 失敗したイベント]
-  USER --> CF[CloudFront + S3: 画面]
-  USER -->|ログイン| COG[Cognito]
-  CF -.画面の表示.-> USER
-  USER -->|トークン付き| GW[API Gateway]
-  GW --> API[Lambda: api]
+---
+config:
+  theme: base
+  themeVariables:
+    primaryColor: "#ffffff"
+    primaryTextColor: "#333333"
+    primaryBorderColor: "#808080"
+    lineColor: "#666666"
+    textColor: "#333333"
+    titleColor: "#333333"
+    clusterBkg: "#ffffff"
+    clusterBorder: "#bfbfbf"
+    edgeLabelBackground: "#ffffff"
+  flowchart:
+    curve: stepAfter
+---
+flowchart TB
+  USER(["利用者 (ブラウザ)"])
+
+  subgraph AWS["AWS アカウント"]
+    subgraph GLOBAL["グローバル"]
+      CF["CloudFront<br/>画面の配信"]
+      BUDGET["AWS Budgets<br/>月額費用の監視"]
+    end
+
+    subgraph REGION["東京リージョン (ap-northeast-1)"]
+      subgraph WEB["画面と API"]
+        WEBS3[("S3<br/>画面のファイル")]
+        COG["Cognito<br/>ログイン"]
+        GW["API Gateway<br/>トークンの検証"]
+        API["Lambda<br/>api"]
+      end
+
+      subgraph TARGET["監視対象 (既存)"]
+        APP["ALB など"]
+        ALARM["CloudWatch Alarm"]
+      end
+
+      subgraph INGEST["取込"]
+        EB["EventBridge<br/>ルール"]
+        ING["Lambda<br/>ingest"]
+        DLQ["SQS<br/>失敗したイベント"]
+      end
+
+      subgraph STEP3["Step 3 で追加"]
+        Q["SQS<br/>調査の依頼"]
+        INV["Lambda<br/>investigate"]
+        BR["Bedrock<br/>AI 分析"]
+        EVS3[("S3<br/>証拠の生データ")]
+      end
+
+      DDB[("DynamoDB<br/>Incident")]
+
+      subgraph NOTIFY["監視と通知"]
+        SYS["CloudWatch Alarm<br/>本システム用"]
+        SNS["SNS<br/>通知用トピック"]
+      end
+    end
+  end
+
+  MAIL(["利用者 (メール)"])
+
+  USER -->|画面を開く| CF
+  USER -->|ログイン| COG
+  USER -->|データの取得と更新| GW
+  CF --> WEBS3
+  GW --> API
   API --> DDB
+
+  APP -->|メトリクス| ALARM
+  ALARM -->|状態変化| EB
+  ALARM -->|発火・復旧| SNS
+  EB --> ING
+  EB -->|失敗| DLQ
+  ING -->|失敗| DLQ
+  ING --> DDB
+
+  DLQ -->|滞留| SYS
+  GW -->|5xx| SYS
+  SYS --> SNS
+  SNS --> MAIL
+  BUDGET --> MAIL
+
+  ING -.-> Q
+  Q -.-> INV
+  APP -.->|参照のみ| INV
+  INV -.-> BR
+  INV -.-> EVS3
+  INV -.-> DDB
+
+  classDef step2 fill:#e8f1fb,stroke:#5b8dbf
+  classDef step3 fill:#fdf3e1,stroke:#c99a4b,stroke-dasharray:5 5
+  class CF,BUDGET,WEBS3,COG,GW,API,EB,ING,DLQ,DDB,SYS,SNS step2
+  class Q,INV,EVS3,BR step3
+  style STEP3 stroke-dasharray:5 5
 ```
+
+- Lambda は、自分で作った VPC にはつながない。理由は「[ネットワーク](#ネットワーク)」に書く。
+- IAM ロールと CloudWatch Logs は、図を読みやすくするために省いた。内容は「[IAM](#iam)」と「[本システムの監視](#本システムの監視)」に書く。
+- 構成を変えるときは、テンプレートと同じ PR でこの図も更新する。
 
 ### 作るリソース
 
@@ -346,6 +438,26 @@ Lambda ごとに別のロールを使い、必要な操作だけを許可する�
 - 両方のロールに、自分のロググループへの書き込みを許可する。
 - `cloudwatch:DescribeAlarms` の対象が `*` なのは、絞ると複合アラームの設定を読めないためである。
 - 削除の権限は付けない。データの削除は TTL が行う。
+
+## ネットワーク
+
+Lambda は、自分で作った VPC のプライベートサブネットには置かない (D-39)。
+
+- 使うサービスに、VPC の中からしか届かないものがない。
+- VPC の外でも、インターネットから Lambda に直接はつながらない。Lambda を呼べるのは、IAM で許可した相手だけである。
+- AWS のサービスとの通信は、HTTPS で暗号化し、IAM で認証する。
+- VPC に置くと、CloudWatch を呼ぶためのエンドポイントが要る。2 つの AZ に置くと月 15 ドル前後かかり、費用の上限目安を超える。
+
+残るリスクは、Lambda から外部への通信を止められないことである。不正なライブラリが混ざると、データを外に送られるおそれがある。次の 2 つで、起きる可能性と影響を小さくする。
+
+- Lambda の権限を、[IAM](#iam) の表の操作だけに絞る。
+- 依存ライブラリの版を、ロックファイルで固定する。
+
+次のどれかに当てはまったら、見直す。
+
+- RDS など、VPC の中にあるリソースを使う。
+- 社内の規程で、VPC の利用や外部への通信の制限が求められる。
+- Step 3 で、機密情報を含むログを扱う。Step 3 の設計で必ず確認する。
 
 ## 調査の起動と費用の歯止め (Step 3 の前提)
 

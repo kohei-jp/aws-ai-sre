@@ -208,13 +208,13 @@ CORS は、別のオリジンの画面から API を呼ぶことを許可する�
 - エラーのレスポンスにも CORS ヘッダーを付ける。ヘッダーがないと、画面が `code` を読めないためである。
 - FastAPI の標準の動作では、想定外の例外による `500` に CORS ヘッダーが付かない。実装で付くようにする。
 
-AWS では、CORS を API Gateway に設定する ([06. インフラ・IAM](06-infrastructure.md#api-の公開))。
+AWS では、CORS を API Gateway に設定する ([06. インフラ](06-infrastructure.md#api-の公開))。
 
 ## 認証
 
 ローカルでは認証なしとする。
 
-AWS では、API Gateway がトークンを確かめる ([06. インフラ・IAM](06-infrastructure.md#認証))。認証なしの API は AWS に公開しない。
+AWS では、API Gateway がトークンを確かめる ([06. インフラ](06-infrastructure.md#認証))。認証なしの API は AWS に公開しない。
 
 - 画面は、`Authorization: Bearer <アクセストークン>` を付けて呼ぶ。
 - トークンがない場合や期限切れの場合は `401`、スコープが足りない場合は `403` になる。

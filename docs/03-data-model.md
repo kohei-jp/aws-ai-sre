@@ -90,7 +90,7 @@ Incident の対応状況を表す。分析の進み具合は `analysis.status` �
 
 - 同じ `dedup_key` で `status` が `open` の Incident があれば、新しく作らず `timeline` に追記する。
 - ただし、復旧から 60 分を超えた再発は、新しい Incident にする。
-- 詳しい条件は [06. インフラ・IAM](06-infrastructure.md#重複と再発) に従う。
+- 詳しい条件は [06. インフラ](06-infrastructure.md#重複と再発) に従う。
 
 ## AlarmTrigger
 
@@ -224,7 +224,7 @@ TimelineKind の値:
 | `state` | map (string → string) | 値は表示用の文字列にそろえる |
 
 - ログ行とデータポイントは、画面に必要な抜粋だけを持つ。
-- 大きな生データは S3 に置く ([06. インフラ・IAM](06-infrastructure.md#大きなデータ))。
+- 大きな生データは S3 に置く ([06. インフラ](06-infrastructure.md#大きなデータ))。
 
 ## Analysis (AI 分析)
 
